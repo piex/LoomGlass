@@ -1,0 +1,12 @@
+import "glass:ui"
+state name = ""
+state saved = ""
+on glassSubmitted(id,value) { saved = value }
+
+ZStack {
+    VStack(spacing: 16) {
+        GlassInput(id: "name",text: $name,symbol: "person",
+            placeholder: "Your name",clearable: true)
+        Text(saved == "" ? "Press Return to save" : saved).font(.bodySm)
+    }
+}.fillWidth().fillHeight().background(.stage)

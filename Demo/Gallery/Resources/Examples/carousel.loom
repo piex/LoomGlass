@@ -1,0 +1,13 @@
+import "glass:ui"
+state index = 0
+state colors = ["#306ac9","#377a64","#8b52bc"]
+
+ZStack {
+    GlassCarousel(id: "samples",items: colors,selection: $index,
+        width: 276,height: 320,vertical: true) {
+        slot slide(color,i) {
+            Rect().fill(color).fillWidth().fillHeight()
+            Text(str(i+1)).font(.display).color("#ffffff")
+        }
+    }
+}.fillWidth().fillHeight().background(.stage)

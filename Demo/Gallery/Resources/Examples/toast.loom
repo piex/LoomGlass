@@ -1,0 +1,11 @@
+import "glass:ui"
+state visible = false
+state saved = false
+on glassToastAction(id) { saved = false }
+
+ZStack {
+    GlassButton(id: "save",label: saved ? "Saved" : "Save")
+        .onTap { saved = true; visible = true }
+    GlassToast(id: "saved",presented: $visible,message: "Draft saved",
+        action: "Undo",symbol: "checkmark",duration: 4).offset(y: 112)
+}.fillWidth().fillHeight().background(.stage)

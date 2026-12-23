@@ -1,0 +1,88 @@
+import "glass:layer"
+import lg
+
+// Adapted from GlassCarousel and the two Watermelon examples (MIT).
+// Axis coordinates are distances along or across the slide track. Keep
+// gesture, layout and shader dimensions on the same coordinate system.
+// A padded child that exceeds its proposed ZStack axis starts at zero.
+// Move it by half the overflow to keep its optical window centred.
+func carouselOrigin(space,size) = floor(max(0.0,space-size)*0.5)+size*0.5
+
+func carouselGeometry(vertical,space,total) {
+    let w = vertical ? min(392.0,space) : space
+    let tight = vertical ? w <= 340.0 : w < 266.0
+    let disc = tight ? 32.0 : 48.0
+    let length = floor((vertical ? min(307.2,w-52) : min(308.0,w*0.72))*64)/64.0
+    let along = vertical ? 512.0 : w
+    let cross = vertical ? w - 2*(disc + 16.0) : length + 44.09375
+    let dot = tight ? 6.0 : 8.0
+    let gap = !vertical && w < 340 ? 8.0 : (tight ? 12.0 : 16.0)
+    let pad = !vertical && w < 340 ? 7.0 : (tight ? 9.0 : 13.0)
+    let pill = (gap+dot)*total + 2.0*dot + 2.0*pad
+    return ["vertical": vertical,"w": w,"h": vertical ? along : cross+16+disc,
+        "along": along,"cross": cross,"length": length,"pitch": length+16,
+        "vw": vertical ? cross : w,"vh": vertical ? along : cross,
+        "faceW": vertical ? cross : length,"faceH": vertical ? length : cross,
+        "disc": disc,"dot": dot,"gap": gap,"pad": pad,"pill": pill]
+}
+
+// Hugeicons Play and Pause (MIT, see bundled notices).
+let carouselPlayPath = "M18.8906 12.846C18.5371 14.189 16.8667 15.138 13.5257 17.0361C10.296 18.8709 8.6812 19.7884 7.37983 19.4196C6.8418 19.2671 6.35159 18.9776 5.95624 18.5787C5 17.6139 5 15.7426 5 12C5 8.2574 5 6.3861 5.95624 5.42132C6.35159 5.02245 6.8418 4.73288 7.37983 4.58042C8.6812 4.21165 10.296 5.12907 13.5257 6.96393C16.8667 8.86197 18.5371 9.811 18.8906 11.154C19.0365 11.7084 19.0365 12.2916 18.8906 12.846Z"
+let carouselPausePath = "M4 7C4 5.58579 4 4.87868 4.43934 4.43934C4.87868 4 5.58579 4 7 4C8.41421 4 9.12132 4 9.56066 4.43934C10 4.87868 10 5.58579 10 7V17C10 18.4142 10 19.1213 9.56066 19.5607C9.12132 20 8.41421 20 7 20C5.58579 20 4.87868 20 4.43934 19.5607C4 19.1213 4 18.4142 4 17V7Z M14 7C14 5.58579 14 4.87868 14.4393 4.43934C14.8787 4 15.5858 4 17 4C18.4142 4 19.1213 4 19.5607 4.43934C20 4.87868 20 5.58579 20 7V17C20 18.4142 20 19.1213 19.5607 19.5607C19.1213 20 18.4142 20 17 20C15.5858 20 14.8787 20 14.4393 19.5607C14 19.1213 14 18.4142 14 17V7Z"
+
+// The arrival uses the same signed distance field and lighting as a button
+// row. Only the leading disc radius and the retreating host edge change.
+func carouselPair(first,last,vertical,disc,phase,disabled) {
+    let d = phase.bud
+    let size = d <= 0.001 ? 0 : disc*(0.35+0.65*glassEase(d/0.55))*0.5
+    let join = disc*0.26*glassEase(d/0.15)*(1-glassEase((d-0.8)/0.2))
+    let extend = (disc+8)*(1-clamp(phase.body,0,1.2))*0.5
+    let dx = vertical ? 0 : extend
+    let dy = vertical ? extend : 0
+    let a = first.body
+    let b = last.body
+    let seed = ["index": first.index,"height": disc,"body": [a[0],a[1],size,size]]
+    let body = ["index": last.index,"height": disc,"body": [b[0]-dx,b[1]-dy,b[2]+dx,b[3]+dy]]
+    return ["poses": phase.arrived ? [first,last] : [seed,body],"extra": [join,disabled,-2,disc]]
+}
+
+func carouselDotLayout(g,phase,i) {
+    let width = g.dot*(1+2*phase.dots[i])
+    let slot = g.gap+width
+    let before = g.pad+(g.dot+g.gap)*i+2*g.dot*sum(slice(phase.dots,0,i))
+    return ["width": width,"slot": slot,"center": before+0.5*slot-g.pill*0.5]
+}
+
+component GlassCarouselDot(g,layout,progress,ink,hover) {
+    let w = g.vertical ? g.dot : layout.width
+    let h = g.vertical ? layout.width : g.dot
+    ZStack {
+        Rect().fill(ink).hostData("lg.indicatorBase").frame(width: w,height: h).cornerRadius(g.dot*0.5).opacity(0.35+0.25*hover)
+        if progress > 0 || (g.retain ?? false) {
+            let fw = g.vertical ? w : w*progress
+            let fh = g.vertical ? h*progress : h
+            Rect().fill(ink).hostData("lg.indicatorFill").frame(width: fw,height: fh).cornerRadius(g.dot*0.5)
+                .offset(x: fw*0.5-glassLayoutCenter(w,fw),y: fh*0.5-glassLayoutCenter(h,fh))
+        }
+    }.frame(width: w,height: h)
+}
+
+component CarouselGlyph(icon,disc,ink,show,swap) {
+    let size = disc == 48 ? 18.0 : 14.0
+    let scale = size/24
+    ZStack {
+        if icon == "play" {
+            Path(carouselPlayPath).fill("#00000000").border(ink,1.5*scale).lineJoin("round")
+                .frame(width: 14*scale,height: 15*scale)
+        } else if icon == "pause" {
+            Path(carouselPausePath).fill("#00000000").border(ink,1.5*scale).lineJoin("round")
+                .frame(width: 16*scale,height: 16*scale)
+        } else {
+            Path(icon == "next" ? "M6 9 L12 15 L18 9" : "M18 15 L12 9 L6 15")
+                .fill("#00000000").border(ink,1.75*scale).lineCap("round").lineJoin("round")
+                .frame(width: 12*scale,height: 6*scale)
+        }
+    }.frame(width: disc,height: disc)
+        .opacity(show*swap).blur(7*(1-show)+3*(1-swap))
+        .scale(0.4+0.6*show).offset(y: 4*(1-swap))
+}

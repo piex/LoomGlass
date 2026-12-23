@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoomGlass · 动画对照</title>
+<style>
+:root{color-scheme:dark;--edge:#ffffff16;--muted:#aaaeb9;--blue:#89bcff}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,sans-serif;color:#f3f4f7;background:#111214}
+main{max-width:1540px;margin:auto;padding:clamp(16px,3vw,48px)}
+header,.row,button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:20px;border-bottom:1px solid var(--edge)}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,2.5vw,32px);font-weight:630;letter-spacing:-.03em}
+h2{font-size:24px}p,small{color:var(--muted)}small{font-size:12px}
+strong{font-size:24px;color:var(--blue);font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:245px 1fr;align-items:start;gap:3vw;margin-top:26px}
+article{min-width:0;position:sticky;top:22px}nav{display:grid;gap:3px}
+button,select,a{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--edge);background:#202226;border-radius:9px;padding:7px 13px;text-decoration:none}
+button:hover,a:hover{background:#ffffff14}button[aria-pressed=true]{color:#c1dfff;background:#1d3452}
+nav button{background:none;border-color:transparent;text-align:left}
+button:disabled{cursor:default;color:#979ba5;background:transparent}
+video{width:100%;max-height:63vh;display:block;margin:18px 0;border-radius:14px;background:#090a0b;border:1px solid var(--edge)}
+.tools,.tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{margin:16px 0}.tools{margin-bottom:18px}output{font-variant-numeric:tabular-nums;color:#c1dfff}
+#tour{margin-left:auto;font-size:13px;color:var(--muted)}
+#tour button{display:inline-flex;margin-left:5px;font-size:13px;padding:5px 10px;color:#e1e4e8}
+#tour button[aria-pressed=true]{color:#c1dfff}
+@media(max-width:600px){#tour{margin-left:0}}
+#offsets{padding:12px 0;font-size:13px;line-height:1.6;border-top:1px solid var(--edge)}
+#offsets div,#samples:not(:empty){display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#offsets button,#samples button,#samples a{font-size:13px;padding:6px 9px}
+aside{padding:17px 0;border-top:1px solid var(--edge);font-size:14px}
+@media(max-width:800px){section{display:flex;flex-direction:column-reverse}article{position:static;width:100%}nav{grid-template-columns:repeat(2,1fr);width:100%}nav button{font-size:13px;padding:6px}header{flex-wrap:wrap}}
+#study{border:1px solid var(--edge);background:#17191e;border-radius:14px;overflow:hidden;margin-bottom:32px;font-size:14px}
+#study summary{cursor:pointer;font-weight:600;padding:15px 18px}
+#study summary span{font-weight:400;color:#abc8f6;margin-left:10px;font-size:13px}
+#study .body{padding:0 18px 18px}
+#study .logic{color:#f2f4fa;margin-bottom:6px}
+#study .sources,#study .mode{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#study .mode b{margin-right:auto;font-size:14px}#study button,#study a{font-size:13px;padding:5px 9px}
+#study .scroll{overflow:auto}#study table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+#study .trace{color:#d7e4f9;background:#162338;margin:8px 0;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.6}
+#study td,#study th{border-top:1px solid var(--edge);padding:7px 12px 7px 0}
+#study th{font-size:12px;color:#bad2fa}#study .metrics{color:#ccdcfc;margin:9px 0;font-size:13px}
+#study .target,#study .note{font-size:13px}article:has(#study[open]){position:static}
+.overview{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:14px}
+.overview a:first-child{background:#25416b;border-color:#446799;color:white}
+.overview a:first-child:hover{background:#304f80}
+#evidence{margin:16px 0 9px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#evidence a{background:#17191e;border-radius:12px;padding:12px 16px;display:grid;align-content:start;gap:2px}
+#evidence a:hover{background:#202b3d;border-color:#536f91}
+#evidence b{font-size:21px;font-variant-numeric:tabular-nums}
+#evidence small{color:#b1cef9;font-size:13px}
+#evidence span,#findings,.limits{font-size:13px;color:#b5bbc8}
+#findings button{display:inline-flex;margin:6px 0 0 7px;padding:4px 8px;color:#ffcf98}
+#study tr.outlier td:first-child,#study tr.outlier td:nth-child(4){color:#ffcf98;font-weight:550}
+@media(max-width:800px){
+ #evidence{grid-template-columns:1fr;gap:6px}
+ #evidence a{grid-template-columns:1fr auto;align-items:center;padding:9px 12px}
+ #evidence span{grid-column:1/-1}#evidence b{font-size:16px}
+ #findings button{margin-left:0;margin-right:7px}
+}
+</style>
+<main>
+<header><div><h1>LoomGlass · 动画对照</h1><p>Telegram Loom · macOS</p></div><div><strong id="score"></strong><p>组件已有对照录屏</p></div></header>
+<div class="overview">
+<a href="Motion%20Fixes.mp4">8 处修复前后对照 · 24 秒 ↗</a>
+<a href="Launch.mp4">解压后启动实录 ↗</a>
+<a href="Component%20Tour.mp4">22 个组件 · 浅深色巡览 ↗</a>
+<a href="LoomGlass.app.zip" download>下载 macOS 应用 · Apple 芯片 ↓</a>
+</div>
+<div id="evidence" aria-label="实测摘要"></div>
+<p class="limits">点击指标可查看原始数据。玻璃折射、光照和动效手感仍需看录像判断。 <a id="window-frames" hidden></a></p>
+<div id="findings">布局偏差超过 1 pt</div>
+<section>
+<nav aria-label="选择组件"></nav>
+<article>
+<div class="row"><h2></h2><a id="open">打开原视频 ↗</a></div>
+<div class="tabs"></div>
+<video controls muted loop playsinline preload="metadata"></video>
+<div class="tools">
+<button id="back">向前 1/60 秒</button><button id="next">向后 1/60 秒</button>
+<select aria-label="播放速度"><option value=".25">0.25 ×</option><option value=".5">0.5 ×</option><option value="1" selected>1 ×</option></select>
+<output></output>
+<div id="tour" hidden>App 整页<button data-appearance="light" aria-label="查看浅色整页">浅色</button><button data-appearance="dark" aria-label="查看深色整页">深色</button></div>
+</div>
+<aside><p id="hint"></p><div id="samples"></div>
+<div id="offsets" hidden><b></b><div></div>时间从手势录屏开始算。位移包含玻璃整体的移动，不能单凭这个数值判断文字是否在按钮内偏心。</div>
+<p id="field-note" hidden>右侧的输入交互在非前台 AppKit 窗口内执行，系统可能隐藏插入光标。Dialog 下方另有前台键盘录像，来自较早的焦点修复版。</p>
+<p>组件对照使用 Liquid Glass UI 3.4.17 的 React 源码和同一版 Loom 发布构建。两边各自录制，浏览器和 App 收到输入的时间可能相差几帧。</p></aside>
+<details id="study" open>
+<summary>实现与实测 <span class="route"></span></summary>
+<div class="body">
+<p class="logic"></p><p class="check"></p>
+<div class="sources"></div>
+<div class="mode"><b>代表示例的元素边界</b><button data-theme="light">浅色</button><button data-theme="dark">深色</button></div>
+<div class="scroll"><table><thead><tr><th>采样状态</th><th>React 宽 × 高</th><th>Loom 宽 × 高</th><th>最大偏差 · pt</th><th>CSS scale</th><th>CSS translate</th></tr></thead><tbody></tbody></table></div>
+<p class="trace" hidden></p><p class="metrics"></p><p class="target"></p>
+<p class="note">每个组件单独测一个示例，表格不随上方视频标签切换。Chrome 读取计算样式和 DOM 边界，Loom 按相同时间间隔推进动画并测量元素。数据不包含玻璃轮廓、反射和文字像素，不能据此计算整体还原度。</p>
+</div></details>
+</article>
+</section>
+</main>
+<script src="React%20Motion.js"></script>
+<script>
+const components = [
+ ['Button','Button','Button Props','Button Tinted','Button Link','Button Scrim','Button Corners','Button Pull','Button Edge','Button Relay','Button Scroll'],['Action Button','Action Button','Action Pull'],['Tabs','Tabs'],
+ ['Badge','Badge','Badge Examples'],['Slide to Confirm','Confirmation'],['Card','Card','Card Widgets'],['Slider','Slider'],
+ ['Switch','Switch'],['Checkbox','Checkbox'],['Select','Select'],['Button Group','Split Buttons','Button Group','Map Controls'],
+ ['Dropdown Menu','Dropdown Menu'],['Popover','Popover'],['Menu','Menu'],['Search','Search','Search Flow'],
+ ['Input','Input'],['Dialog','Dialog Rename','Dialog Trash','Dialog Draft','Dialog Album'],['Accordion','Accordion','Accordion Tiles'],
+ ['Toast','Toast Gestures','Toast Promise'],['Date Reel','Date Reel'],['Carousel','Carousel Vertical','Carousel Horizontal'],['Sweep','Sweep','Wave Options']
+]
+const $=s=>document.querySelector(s), video=$('video'),speed=$('select')
+const labels={'Carousel Vertical':'纵向轮播','Carousel Horizontal':'横向轮播','Search Flow':'长提示语','Search':'水滴与补全','Button Edge':'边缘拖动与重抓','Toast Gestures':'拖动与回弹','Dialog Rename':'重命名','Dialog Trash':'清空废纸篓','Dialog Draft':'保存草稿','Dialog Album':'分享相册','Button':'Play','Button Props':'属性与尺寸','Button Tinted':'着色按钮','Button Link':'链接','Button Scrim':'彩色背景','Button Corners':'方角','Button Pull':'拖拉回弹','Button Relay':'连续拖拽','Button Scroll':'按住并滚动','Action Pull':'部署和付款拖出回弹','Button Group':'工具栏与菜单','Split Buttons':'分组文字对齐','Map Controls':'地图缩放','Date Reel':'入场、预设和甩动','Badge':'悬停加速','Badge Examples':'六组示例','Card':'双向滚动','Card Widgets':'桌面小组件','Accordion':'胶囊展开','Accordion Tiles':'问答卡片','Wave Options':'波纹设置','Toast Promise':'异步通知'}
+$('#score').textContent=components.filter(row=>row.length>1).length+' / '+components.length
+function button(node,text,run) {
+ const b=document.createElement('button')
+ b.textContent=text
+ b.onclick=()=>{for(const child of node.children)child.setAttribute('aria-pressed',String(child===b));run()}
+ node.appendChild(b);return b
+}
+const phaseNames=['静止','悬停 300 ms','按下 200 ms','再按住 340 ms','松开 700 ms']
+function showEvidence(){
+ const {layout,wave,lettering,windowFrames}=window.glassStudy.evidence
+ if(windowFrames){
+   const a=$('#window-frames')
+   a.href='Window%20Frames.csv'
+   a.textContent=windowFrames.count+' 段原始窗口录屏，共 '+windowFrames.total.toLocaleString('zh-CN')+' 帧未检出整窗空白 ↗'
+   a.title='检查窗口内的明暗分布。启动时录屏接入前的画面和局部缺失不在此项检测范围内。'
+   a.hidden=false
+ }
+ const block=$('#evidence')
+ function metric(label,value,detail,file){
+   const link=document.createElement('a')
+   link.href=encodeURI(file+'.csv')
+   link.title='打开测量 CSV'
+   for(const [tag,valueText] of [['small',label+' ↗'],['b',value],['span',detail]]){
+     const el=document.createElement(tag)
+     el.textContent=valueText
+     link.append(el)
+   }
+   block.append(link)
+ }
+ metric('布局偏差 ≤ '+layout.tolerance+' pt',layout.within+' / '+layout.count,
+   '宽高及相对位移，浅色和深色各取 5 个状态','React Motion')
+ if(lettering) metric('按钮内容的偏移中位数为零',lettering.centered+' / '+lettering.count+' 组',
+   lettering.samples+' 次测量中有 '+lettering.beyondPixel+' 次偏差超过 1 像素，最大 '+lettering.maxOffset+' 像素','Button Alignment')
+ if(wave) metric('波峰时间差',wave.min+'–'+wave.max+' ms',
+   '部署、支付和自定义波纹共 '+wave.count+' 段，按按钮周围色彩最强的时刻计算','Wave Timing')
+ const list=$('#findings')
+ for(const item of layout.outliers){
+   const btn=document.createElement('button')
+   btn.textContent=item.name+' · '+(item.theme==='dark'?'深色':'浅色')+' · '+phaseNames[item.index]+' · '+item.error.toFixed(2)+' pt'
+   btn.onclick=()=>{
+     const index=components.findIndex(row=>row[0]===item.name)
+     $('nav').children[index].click()
+     $('#study').open=true
+     $('#study [data-theme="'+item.theme+'"]').click()
+     $('#study').scrollIntoView({block:'center'})
+   }
+   list.append(btn)
+ }
+ list.hidden=!layout.outliers.length
+}
+showEvidence()
+function showStudy(title,clips){
+ const d=window.glassStudy, model=d.records[title]
+ const pane=$('#study')
+ const table=pane.querySelector('tbody')
+ const number=n=>Number(n.toFixed(2))
+ const size=pair=>pair.map(number).join(' × ')
+ pane.querySelector('.logic').textContent=model.logic
+ pane.querySelector('.check').textContent=model.check
+ pane.querySelector('.route').textContent=model.slug+'   →   '+model.stage+'   →   '+model.shader
+ const links=pane.querySelector('.sources')
+ links.replaceChildren()
+ function link(label,href){
+   const a=document.createElement('a')
+   a.textContent=label
+   a.href=href
+   a.target='_blank'
+   a.rel='noopener'
+   links.append(a)
+ }
+ for(const file of model.files) link(file.split('/').at(-1),d.repo+file)
+ link('LoomGlass · '+model.control,'../Sources/LoomGlass/Resources/Modules/glass_ui.loom#L'+model.apiLine)
+ link('独立示例 · '+model.sample.split('/').at(-1),'../'+model.sample)
+ link('Loom · '+model.stage,'../'+d.docPath+'#L'+model.line)
+ link('Loom · GlassPreviewPanel','../'+d.docPath.replace('docs.loom','modules/glass_preview.loom'))
+ link('56 个预览区的尺寸 CSV','Preview%20Layout.csv')
+ const {resize, previousResize}=d.evidence
+ if(resize) link('6 种窗口宽度 · 偏差 ≤ 1 pt 的有 '+resize.within+' / '+resize.count+' 项','Preview%20Resize.csv')
+ if(previousResize) link('修复居中和回缩前 · '+(previousResize.count-previousResize.within)+' 项超出 1 pt','Preview%20Resize%20Before.csv')
+ if(['Input','Action Button','Button','Sweep'].includes(title)) link('Loom · GlassButton', '../Sources/LoomGlass/Resources/Modules/glass_button.loom')
+ if(['Button Group','Menu','Dropdown Menu'].includes(title)) link('Loom · GlassMenuRow','../Sources/LoomGlass/Resources/Modules/glass_menu.loom')
+ if(['Select','Popover'].includes(title)) link('Loom · 弹出菜单','../Sources/LoomGlass/Resources/Modules/glass_menu.loom')
+ if(title==='Dialog') {
+   link('Loom · 弹窗','../Sources/LoomGlass/Resources/Modules/glass_dialog.loom')
+   link('新版窗口 · 两种主题与中文输入','Rename%20Window.mp4')
+   link('深色选区 · 修复前后放大 4 倍','Rename%20Selection.mp4')
+   link('选区亮度测量 CSV','Rename%20Selection.csv')
+   link('焦点修复时的前台实录 · 全选、保存与取消','Rename%20Focus.mp4')
+ }
+ if(title==='Slide to Confirm') {
+   link('Loom · 滑动确认','../Sources/LoomGlass/Resources/Modules/glass_confirmation.loom')
+   link('Swift · 轨道反射','../Sources/LoomGlass/GlassReflection.swift')
+   link('滑动轨迹 CSV','Confirmation%20Motion.csv')
+ }
+ if(title==='Tabs'){
+   link('悬停变色与拖出取消 · 修复前后慢放','Tabs%20Hover.mp4')
+ }
+ if(title==='Toast'){
+   link('Loom · 通知','../Sources/LoomGlass/Resources/Modules/glass_toast.loom')
+   link('异步通知与重试 CSV','Toast%20Promise.csv')
+ }
+ if(title==='Button'){
+   link('按钮文字位移 CSV','Button%20Alignment.csv')
+   link('图标与文字分测 CSV','Button%20Icons.csv')
+   link('底色与着色 CSV','Button%20Tint.csv')
+   const play=d.evidence.play
+   if(play) link('Play 图文与玻璃位移 · '+play.samples+' 次采样，图文单轴最大偏差 '+play.max+' px · CSV','Button%20Play%20Tracking.csv')
+   link('拖动圆形按钮时图标与玻璃的位移 CSV','Button%20Tracking.csv')
+   const plus=d.evidence.plus
+   if(plus) link('深色加号相对玻璃中心 · Loom '+plus.runs+' 次拖动，'+plus.within+'/'+plus.frames+' 帧估算在 1 px 内，最大 '+plus.max.toFixed(2)+' px · CSV','Button%20Plus.csv')
+ }
+ if(title==='Search'||title==='Input') link('Loom · GlassField','../Sources/LoomGlass/Resources/Modules/glass_field.loom')
+ if(title==='Sweep'||title==='Action Button'){
+   link('Loom · GlassWave','../Sources/LoomGlass/Resources/Modules/glass_wave.loom')
+   link('Swift · 波前与粒子','../Sources/LoomGlass/GlassWave.swift')
+   link('Swift · 分层模糊','../Sources/LoomGlass/GlassWaveBlur.swift')
+   link('Metal · 图层混合','../Sources/LoomGlass/LiquidGlassMetalShaders.swift')
+   link('按钮形变 CSV','Action%20Bounds.csv')
+   link('按下与松开时间 CSV','Action%20Input.csv')
+   link('文字锚点 CSV','Action%20Captions.csv')
+   link('状态时钟 CSV','Wave%20Phases.csv')
+   link('按钮颜色 CSV','Wave%20Color.csv')
+   if(title==='Action Button'){
+     if(model.galleryReplay){
+       link('首页部署 · 撕裂修复前后慢放','Deployment%20Seam.mp4')
+       link('首页部署 · 逐帧检查 CSV','Deployment%20Seam.csv')
+     }
+     link('波峰时间 CSV','Wave%20Timing.csv')
+     if(model.runs){
+       link('首次部署 · 原速三栏回放','Deployment%20Replay.mp4')
+       link('连续部署测试 CSV','Deployment%20Runs.csv')
+       link('修改前的连续部署 CSV','Deployment%20Runs%20Before.csv')
+     }
+   }
+   if(title==='Sweep'){
+     link('金额与说明文字 CSV','Sweep%20Lettering.csv')
+     link('下划线恢复时间 CSV','Sweep%20Underline.csv')
+     link('重复采样 CSV','Sweep%20Timing.csv')
+     if(model.progress) link('按文字宽度动画进度对照 CSV','Sweep%20Progress.csv')
+   }
+ }
+ if(title==='Badge'){
+   const {badges,previousBadges}=d.evidence
+   link('徽章轮廓与颜色 CSV'+(badges==null?'':' · 三色徽章平均色差 '+badges+' / 255'),'Badge%20Alignment.csv')
+   if(previousBadges!=null) link('修复底色前 · '+previousBadges+' / 255','Badge%20Alignment%20Before.csv')
+   link('Loom · GlassBadgePrimitive','../Sources/LoomGlass/Resources/Prelude/liquid-glass.prelude.loom')
+   link('Metal · 文字折射','../Sources/LoomGlass/LiquidGlassMetalShaders.swift')
+ }
+ if(title==='Carousel'){
+   link('Loom · GlassCarousel','../Sources/LoomGlass/Resources/Modules/glass_carousel.loom')
+   link('Swift · 手势与运动','../Sources/LoomGlass/GlassCarousel.swift')
+   link('录像像素数据','Carousel%20Pixels.csv')
+   link('标题重影与卡片透明度 CSV','Carousel%20Layers.csv')
+   link('纹理清空修复前 CSV','Carousel%20Layers%20Before.csv')
+ }
+ link('全部采样 CSV','React%20Motion.csv')
+ if(model.report) link(model.report==='Popup Motion'?'弹出层开合 CSV':model.report==='Wave Timing'?'波峰时间 CSV':'动画测量 CSV',encodeURI(model.report+'.csv'))
+ const film=document.createElement('button')
+ film.textContent='查看对应录像'
+ film.onclick=()=>{document.querySelectorAll('.tabs button')[clips.indexOf(model.clip)].click();video.scrollIntoView({block:'nearest'})}
+ links.prepend(film)
+ function render(theme) {
+   for(const b of pane.querySelectorAll('[data-theme]')) b.setAttribute('aria-pressed',String(theme===b.dataset.theme))
+   table.replaceChildren()
+   for(const [i,v] of model[theme].entries()){
+     const row=table.insertRow()
+     if(v.maxError>d.evidence.layout.tolerance) row.classList.add('outlier')
+     for(const label of [phaseNames[i],size(v.r),size(v.a),v.maxError.toFixed(2),v.css.scale==='none'?'1':v.css.scale,v.css.translate==='none'?'0':v.css.translate]){
+       row.insertCell().textContent=label
+     }
+   }
+   const {css}=model[theme][0]
+   pane.querySelector('.metrics').textContent='Chrome '+d.version.split('.')[0]+' · '+d.revision.slice(0,7)+' · 字号 '+css.fontSize+' · 字重 '+css.fontWeight+' · 行高 '+css.lineHeight+' · 圆角 '+(css.borderRadius==='full'?'全圆角':css.borderRadius)+' · 左右内边距 '+css.paddingInlineStart+' / '+css.paddingInlineEnd+' · gap '+css.gap+' · transition '+css.transitionDuration
+   const trace=pane.querySelector('.trace')
+   const m=model.motion?.[theme]
+   trace.hidden=!m
+   trace.textContent=''
+   if(m){
+     const when=m.lag===0?'与网页同时进入成功态':'比网页'+(m.lag<0?'早':'晚')+' '+number(Math.abs(m.lag))+' ms 进入成功态'
+     const lead=title==='Sweep'?'松开 700 ms 时按钮仍在收窄。':''
+     trace.textContent=lead+'在独立录屏里，Loom '+when+'。之后 '+number(m.span/1000)+' 秒的按钮宽度平均绝对误差为 '+number(m.raw)+' pt，按成功态开始时间对齐后为 '+number(m.relative)+' pt。'
+     if(model.runs&&theme==='light'){
+       const {before,now}=model.runs
+       trace.textContent+=' 浅色部署重复测试中，主线程采样间隔超过 150 ms 的次数从 '+before.pauses+'/'+before.count+' 降至 '+now.pauses+'/'+now.count+'。本次最大间隔为 '+now.worst+' ms。'
+     }
+     if(Number.isFinite(m.maxOffset)) trace.textContent+=' 支付前后的金额和说明文字共 4 组，最大偏移 '+m.maxOffset+' pt。'
+     if(model.progress){
+       const p=model.progress[theme]
+       trace.textContent+=' 另测 '+p.count+' 轮，原始宽度差最大 '+number(p.raw)+' pt，按文字宽度动画已经播放的时间配对后，最大 '+number(p.matched)+' pt。上表保留原始测量。'
+     }
+   }
+   pane.querySelector('.target').textContent='Loom 元素 '+model.id+'。'+({Button:'按住后向右拖 143 点、向上拖 35 点。',Slider:'按住后向右拖 34 点。','Slide to Confirm':'按住后向右拖 34 点。','Date Reel':'按住后向上拖 44 点。'}[title]||'按住阶段保持指针不动。')
+ }
+ for(const b of pane.querySelectorAll('[data-theme]')) b.onclick=()=>render(b.dataset.theme)
+ render('light')
+}
+let pendingTime=null
+function setupTour(title){
+ const panel=$('#tour'),tour=window.glassStudy.records[title].tour
+ panel.hidden=!tour
+ if(!tour)return
+ for(const item of panel.querySelectorAll('button')){
+   item.onclick=()=>{
+     const theme=item.dataset.appearance
+     const entry=tour[theme]
+     video.pause()
+     const current=$('.tabs [aria-pressed=true]')
+     if(current)current.setAttribute('aria-pressed','false')
+     for(const other of panel.querySelectorAll('button'))other.setAttribute('aria-pressed',String(other===item))
+     const file='Component%20Tour.mp4'
+     const stamp=entry.settled
+     $('#open').href=file+'#t='+stamp.toFixed(3)
+     if(video.getAttribute('src')===file && video.readyState>=1){
+       pendingTime=null
+       video.currentTime=stamp
+     }else{
+       pendingTime=stamp
+       if(video.getAttribute('src')!==file)video.src=file
+     }
+     $('#hint').textContent='解压后的 App 窗口 · '+title+' · '+(theme==='light'?'浅色':'深色')+'。画面停在标题出现后，播放可继续巡览。'
+     const samples=$('#samples')
+     samples.replaceChildren()
+     button(samples,'切页前',()=>{video.pause();video.currentTime=Math.max(0,entry.first-.1)})
+     button(samples,'标题出现',()=>{video.pause();video.currentTime=entry.first})
+     const index=document.createElement('a')
+     index.href='Component%20Tour.csv'
+     index.textContent='巡览时间表 CSV'
+     samples.appendChild(index)
+   }
+ }
+}
+function showOffsets(title,clips){
+ const box=$('#offsets'),entries=window.glassStudy.evidence.lettering?.excursions||[]
+ box.hidden=title!=='Button'||!entries.length
+ const list=$('#offsets div')
+ list.replaceChildren()
+ if(box.hidden)return
+ $('#offsets b').textContent='逐帧查看 · '+entries.length+' 处图文偏差超过 1 像素'
+ for(const {clip,button:label,dark,ms,frame,dx,dy,web,app,lens} of entries){
+   const index=clips.indexOf(clip)
+   if(index<0)throw Error('Missing comparison for '+clip)
+   const name=clip==='Button Pull'?({'0':'加号','2':'麦克风'}[label]||label):label
+   const mark=document.createElement('button')
+   mark.textContent=(dark?'深色':'浅色')+' · '+name+' · '+(ms/1000).toFixed(3)+' s'
+   mark.onclick=()=>{
+     $('.tabs').children[index].click()
+     // Stay just inside the chosen video frame even at a rounded MP4 timebase.
+     pendingTime=(frame+.1)/60
+     const move=(x,y)=>[(x?(x>0?'右移':'左移')+Math.abs(x):''),(y?(y>0?'下移':'上移')+Math.abs(y):'')].filter(Boolean).join('、')||'未移动'
+     let note=mark.textContent+'。Loom 图文相对 React '+move(dx,dy)+' 像素。'
+     if(lens){
+       note+='玻璃轮廓估计'+move(+lens[0].toFixed(2),+lens[1].toFixed(2))+' 像素。'+
+         '改变取色阈值时，估计值的最大跨度为 '+lens[2].toFixed(2)+' 像素。'
+     }
+     $('#hint').textContent=note+'原始帧时间戳为 React '+(web*1000).toFixed(1)+' ms、Loom '+(app*1000).toFixed(1)+' ms。'
+     $('#open').href=video.src+'#t='+pendingTime.toFixed(5)
+     video.scrollIntoView({block:'nearest'})
+   }
+   list.appendChild(mark)
+ }
+}
+function choose(title,clips){
+ $('#field-note').hidden=!['Input','Search','Dialog'].includes(title)
+ showOffsets(title,clips)
+ setupTour(title)
+ showStudy(title,clips)
+ $('h2').textContent=title
+ $('.tabs').replaceChildren()
+ for(const name of clips) {
+   button($('.tabs'),labels[name]||'原版与 Loom',()=>{
+     video.pause()
+     pendingTime=null
+     for(const b of $('#tour').querySelectorAll('button'))b.setAttribute('aria-pressed','false')
+     video.src=$('#open').href=encodeURI(name+' Comparison.mp4')
+     video.playbackRate=+speed.value
+     const samples=$('#samples')
+     samples.replaceChildren()
+     const waveClip=['Sweep','Wave Options','Action Button'].includes(name)
+     if(waveClip){
+       const deploy=name==='Action Button', options=name==='Wave Options'
+       const split=deploy?16.6:8.3
+       const timings=deploy?[['按下',.83],['部署中',1.68],['任务完成',2.33],['中心波',2.75],['边缘余光',3.5],['重试',13.94]]
+            :options?[['方向',1.0],['配色',1.7],['按下',2.18],['任务完成',2.58],['波峰经过',3.27],['边缘余光',4.28]]
+            :[['支付中',1.28],['按钮已确认',1.65],['文字切换',1.8],['中心波',1.94],['边缘余光',2.6],['重新下单',7.4]]
+       for(const [label,t] of timings){
+         button(samples,label,()=>{
+           const mode=video.currentTime>=split?split:0
+           video.pause()
+           video.currentTime=Math.round((t+mode)*60)/60
+         })
+       }
+       button(samples,options?'切换侧向波和中心波':'切换明暗段落',()=>{
+         video.pause()
+         video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(video.currentTime>=split?-split:split)))
+       })
+     }
+     const menu=name==='Menu'||name==='Dropdown Menu'
+     const menuSplit=name==='Menu'?10.6:9.6
+     if(menu){
+       const marks=name==='Menu'
+          ?[['开始展开',.85],['已展开',1.55],['向右展开',4.16],['勾选预览',8.45],['按大小排序',9.02]]
+          :[['展开中',.95],['展开完成',1.55],['拉出菜单',4.12],['收回菜单',4.99],['工具栏菜单',7.90]]
+       for(const [label,t] of marks) button(samples,label,()=>{
+         const theme=video.currentTime>=menuSplit?menuSplit:0
+         video.pause()
+         video.currentTime=theme+Math.round(t*60)/60
+       })
+       button(samples,'切换明暗段落',()=>{
+         video.pause()
+         video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(video.currentTime>=menuSplit?-menuSplit:menuSplit)))
+       })
+     }
+     const carousel=title==='Carousel'
+     if(carousel){
+       for(const [label,t] of [['玻璃分离',0.58],['点击邻页',2.27],['拖动',4.08],['松手',4.45],['跨页',5.66],['上一步',7.56],['下一步',9.11],['悬停暂停',12.4],['自动换页',15.05]]){
+         button(samples,label,()=>{
+           const mode=video.currentTime>=17.2?17.2:0
+           video.pause()
+           video.currentTime=Math.round((t+mode)*60)/60
+         })
+       }
+       button(samples,'切换明暗段落',()=>{
+         video.pause()
+         video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(video.currentTime>=17.2?-17.2:17.2)))
+       })
+     }
+     const reel=name==='Date Reel'
+     const confirmSlide=name==='Confirmation'
+     const toastGestures=name==='Toast Gestures'
+     if(name==='Input'||name==='Search Flow'){
+       const stops=name==='Input'?
+         [['空值校验',1.06],['格式错误',2.58],['订阅中',5.88],['字母清晰',6.22],['再次编辑',7.05],['复位',7.47]]:
+         [['打开文件',2.5],['开始滚动',3.37],['水滴分离',3.75],['持续滚动',5.5],['重新输入',7.4]]
+       for(const [label,stamp] of stops){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=8.3?8.3:0
+           video.pause()
+           video.currentTime=theme+Math.round(stamp*60)/60
+         })
+       }
+     }
+     if(name==='Search Flow'){
+       const link=document.createElement('a')
+       link.textContent='查看录屏位移 CSV'
+       link.href='Search%20Flow.csv'
+       samples.appendChild(link)
+     }
+     const promise=name==='Toast Promise'
+     const popup=name==='Popover'||name==='Select'
+     if(promise||popup){
+       const half=promise?9.5:8
+       const stops=promise?
+         [['开始上传',.91],['上传完成',2.93],['新通知入栈',3.85],['上传失败',5.81],['重试',6.72],['恢复成功',8.81]]:
+         [['触发器展开',.91],[name==='Popover'?'选择明早':'选中选项',1.96],['再次打开',3.1],['点外部收起',4.05],['键盘打开',5.84],['键盘移动焦点',6.68],['键盘收起',7.18]]
+       for(const [label,t] of stops){
+         button(samples,label,()=>{
+           video.pause()
+           video.currentTime=(video.currentTime>=half?half:0)+Math.round(t*60)/60
+         })
+       }
+       button(samples,'切换明暗段落',()=>{
+         video.pause()
+         video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+(video.currentTime>=half?-half:half)))
+       })
+     }
+     if(toastGestures){
+       for(const [label,stamp] of [['右上 · 阻力',1.81],['右上 · 右滑',2.95],['右下 · 阻力',5.56],['右下 · 下滑',6.70],['消息 · 阻力',9.31],['消息 · 下滑',10.45]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=11.25?11.25:0
+           video.pause()
+           video.currentTime=theme+Math.round(stamp*60)/60
+         })
+       }
+       const link=document.createElement('a')
+       link.textContent='查看位移数据 CSV'
+       link.href='Toast%20Gestures.csv'
+       samples.appendChild(link)
+     }
+     if(confirmSlide){
+       for(const [label,stamp] of [['停止 · 反射',1.33],['停止 · 甩动',2.82],['停止 · 完成',4.6],['发送 · 回弹',9.88],['发送中',11.88],['发送 · 复位',16.29]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=16.6?16.6:0
+           video.pause()
+           video.currentTime=theme+Math.round(stamp*60)/60
+         })
+       }
+       const link=document.createElement('a')
+       link.textContent='文字和反射数据 CSV'
+       link.href='Confirmation%20Alignment.csv'
+       samples.appendChild(link)
+     }
+     const split=name==='Split Buttons'
+     if(split){
+       for(const [label,stamp] of [['静止',.20],['关注',.88],['复制分支',2.64],['小号',4],['中号',4.89],['大号',5.91]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=7?7:0
+           video.pause()
+           video.currentTime=theme+Math.round((stamp-.06)*60)/60
+         })
+       }
+       const link=document.createElement('a')
+       link.textContent='文字和图标位置 CSV'
+       link.href='Split%20Button%20Alignment.csv'
+       samples.appendChild(link)
+     }
+     if(reel){
+       for(const [label,stamp] of [['入场',0.3],['切换预设',3.45],['甩动小时',9.55],['中途按住',10.6],['拉伸回弹',12.54]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=15?15:0
+           video.pause()
+           video.currentTime=theme+Math.round(stamp*60)/60
+         })
+       }
+       const link=document.createElement('a')
+       link.textContent='查看滚轮数据 CSV'
+       link.href='Date%20Reel%20Motion.csv'
+       samples.appendChild(link)
+     }
+     const dialog=title==='Dialog'
+     if(dialog){
+       for(const [label,stamp] of [['浅色入场',0.74],['浅色按压',2.22],['深色入场',5.14],['深色按压',6.62]]){
+         button(samples,label,()=>{
+           video.pause()
+           video.currentTime=Math.round(stamp*60)/60
+         })
+       }
+       for(const [label,file] of [['布局数据','Geometry'],['动画数据','Motion']]){
+         const link=document.createElement('a')
+         link.textContent=label+' CSV'
+         link.href='Dialog%20'+file+'.csv'
+         samples.appendChild(link)
+       }
+     }
+     const edge=name==='Button Edge'
+     if(edge){
+       for(const [label,stamp] of [['刚越过边缘',1.23],['向右拉出',1.9],['回弹中抓住',2.04],['再次越界',2.46],['反向拖动',3.03]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=4.3?4.3:0
+           video.pause()
+           video.currentTime=theme+Math.round((stamp-.05)*60)/60
+         })
+       }
+       const link=document.createElement('a')
+       link.href='Button%20Edge.csv'
+       link.textContent='查看按钮边界 CSV'
+       samples.appendChild(link)
+     }
+     const relay=name==='Button Relay'
+     if(relay){
+       for(const [label,stamp] of [['左侧按钮回弹',1170],['右侧按钮回弹',1770],['中间按钮回弹',2390],['再次按住',3050]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=4.3?4.3:0
+           video.pause()
+           video.currentTime=theme+Math.round((stamp-50)*.06)/60
+         })
+       }
+     }
+     if(relay||name==='Button Pull'){
+       const file=document.createElement('a')
+       file.textContent=relay?'查看回弹数据 CSV':'查看图标与玻璃位移 CSV'
+       file.href=relay?'Button%20Relay.csv':'Button%20Tracking.csv'
+       samples.appendChild(file)
+     }
+     if(name==='Button Scroll'){
+       const segment=4.3
+       for(const [label,stamp] of [['圆形 · 16 pt',1150],['圆形 · 64 pt',1600],['宽按钮 · 16 pt',3110],['宽按钮 · 64 pt',3570]]){
+         button(samples,label,()=>{
+           const theme=video.currentTime>=segment?segment:0
+           video.pause()
+           video.currentTime=theme+Math.round((stamp-50)*.06)/60
+         })
+       }
+       const file=document.createElement('a')
+       file.textContent='查看回拉数据 CSV'
+       file.href='Button%20Scroll.csv'
+       samples.appendChild(file)
+     }
+     const flow=window.glassStudy.records.Search.flow
+     if(promise){
+       $('#hint').textContent='左侧为 React，右侧为 Loom。9.5 秒切到深色。观察第二条通知入栈、失败时变高和重试后的文字及高度变化。'
+     }else if(popup){
+       $('#hint').textContent='左侧为 React，右侧为 Loom。8 秒切到深色。每段先用鼠标操作 5 秒，再用键盘操作 3 秒。观察文字交接、面板边缘和回弹。'
+     }else if(menu){
+       $('#hint').textContent='左侧为 React，右侧为 Loom。'+menuSplit+' 秒切到深色。两侧保留原始录制时钟，菜单以外的页面标题和正文不同。'
+     }else if(carousel){
+       $('#hint').textContent='左侧为 React，右侧为 Loom。17.2 秒切到深色。录像使用原始时钟，动画 CSV 另按各自的换页时刻计算位置差。'+(name==='Carousel Vertical'?'两侧控件从同一块玻璃分离。':'上一步和下一步由键盘左右键触发。')
+     }else if(waveClip){
+       const note=name==='Sweep'?'8.3 秒切到深色。按钮先显示成功，金额和订单链接随波前切换。':name==='Wave Options'?'前 8.3 秒为从左侧进入的日落色波，后半段为从按钮扩散的糖果色波。':'每 8.3 秒切换演示，依次为浅色部署、重试、深色部署和重试。'
+       $('#hint').textContent='左侧为 React，右侧为 Loom。'+note+'两侧按原始时间播放。波峰 CSV 记录控件周围平均色差达到峰值的时刻。'
+     }else if(name==='Search Flow'&&flow){
+       const results=flow.map(({react,loom},i)=>
+         (i?'深色':'浅色')+'实录中，React 每秒移动 '+react.speed+' 像素，Loom 每秒移动 '+loom.speed+' 像素。')
+       $('#hint').textContent='左侧为 React，右侧为 Loom。8.3 秒切到深色。'+results.join('')+'速度按录屏时间戳和字形位移计算。'
+     }else if(name==='Tabs'){
+       // The two Range clips are followed by Hold, Layout, Tools once per theme.
+       const pairs=[[0,1],[2,5],[3,6],[4,7]], length=408
+       const section=()=>Math.min(7,Math.floor((video.currentTime*60+.01)/length))
+       function jump(segment,seconds){
+         video.pause()
+         video.currentTime=(segment*length+Math.round(seconds*60)+.1)/60
+       }
+       for(const [label,t,group=0] of [
+          ['首次变色',.70],['按住 Year',2.35],['拖出未松手',2.5833],['横向拖动',5.06],
+          ['长按取消',.97,1],['图标标签',.83,2],['纵向标签',.83,3]]){
+         button(samples,label,()=>{
+           const dark=pairs.some(pair=>pair[1]===section())
+           jump(pairs[group][Number(dark)],t)
+         })
+       }
+       button(samples,'切换明暗段落',()=>{
+         const i=section(), pair=pairs.find(p=>p.includes(i))
+         const frame=Math.min(length-1,Math.floor(video.currentTime*60+.01)-i*length)
+         jump(pair[0]===i?pair[1]:pair[0],Math.max(0,frame)/60)
+       })
+       $('#hint').textContent='左侧为 React，右侧为 Loom。观察 Year 的字色，静止时悬停渐变 200 毫秒。按住时向外拖出，指针离开就取消高亮，松开后仍选中 Day。每段 6.8 秒。'
+     }else if(name==='Input'){
+       $('#hint').textContent='左侧为 React，右侧为 Loom。8.3 秒切到深色。观察订阅成功和再次编辑时，按钮标题由左至右恢复清晰的过程。'
+     }else $('#hint').textContent=edge?'左侧是 React，右侧是 Loom。按住中间按钮右边缘后向外拖，松开 40 毫秒后再次按住，然后向左反向拖动。前 4.3 秒为浅色。':toastGestures?'左侧是独立的 React 示例，右侧是 Loom 文档窗口。前 11.25 秒为浅色，后半段为深色。每次先反向拖动并松手，再沿允许的方向滑出。两侧卡片背后的内容不同。':confirmSlide?'左侧为 React，右侧为 Loom。前 16.6 秒是浅色，后 16.6 秒是深色。按住滑块时可观察橙色倒影，松开后可检查图标与光晕的变化。':split?'左侧为 React，右侧为 Loom。前 7 秒是浅色，后 7 秒是深色。可分别检查两排按钮的文字和图标在按压时是否居中。':reel?'左侧为 React，右侧为 Loom。前 15 秒是浅色，后 15 秒是深色。选择一个动作可在当前主题内跳转。':relay?'左右分别为 React 和 Loom。松开后 40 毫秒按下旁边的按钮，观察前一个按钮能否自然回弹。':dialog?'左侧为 React，右侧为 Loom。每种主题先按住取消按钮并拖出，再点击另一个选项。可定位到入场或按压时刻逐帧查看。':name==='Button Scroll'?'指针保持不动。左右分别是 React 和 Loom，点击下方按钮可查看滚动 16 点和 64 点时的回拉。':'左右画面分别显示原版示例和 Loom 实现。可暂停后按 1/60 秒步进检查过渡。'
+   })
+ }
+ $('.tabs').firstChild.click()
+}
+for(const [title,...clips] of components) {
+ const b=button($('nav'),title,()=>choose(title,clips))
+ const tag=document.createElement('small')
+ tag.textContent=clips.length?clips.length+' 段':'待对照'
+ b.appendChild(tag);b.disabled=!clips.length
+ if(title==='Button')b.click()
+}
+function step(d){video.pause();video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+d/60))}
+$('#back').onclick=()=>step(-1)
+$('#next').onclick=()=>step(1)
+speed.onchange=()=>video.playbackRate=+speed.value
+video.ontimeupdate=()=>{$('output').textContent=video.currentTime.toFixed(3)+' s'}
+video.onloadedmetadata=()=>{
+ video.playbackRate=+speed.value
+ if(pendingTime!==null){video.currentTime=pendingTime;pendingTime=null}
+}
+</script>
+</html>

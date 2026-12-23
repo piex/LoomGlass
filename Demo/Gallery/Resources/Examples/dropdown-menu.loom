@@ -1,0 +1,8 @@
+import "glass:ui"
+state formats = ["CSV","PDF","JSON"]
+state format = 0
+
+ZStack {
+    GlassDropdownMenu(id: "export",items: formats,label: "Export "+formats[format])
+        .onChange { format = newValue }
+}.fillWidth().fillHeight().background(.stage)

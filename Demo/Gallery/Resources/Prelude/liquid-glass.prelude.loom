@@ -1,0 +1,209 @@
+// Examples and documentation chrome.
+// Corner rivet where hairline frame rails meet a full-bleed divider
+component FrameRivet() {
+    Rect()
+        .fill(.background)
+        .frame(width: 7, height: 7)
+        .cornerRadius(2)
+        .border(.rivet, 1)
+}
+
+// Design-inspector callout overlays around the hero Press tile on /docs
+component PressInspectorCallouts() {
+    HStack(spacing: 0) {
+        VStack(spacing: 28, alignment: .trailing) {
+            HStack(spacing: 8) {
+                Text("material=\"clear\" | \"tinted\"").font(size: 11, weight: .regular).color(.muted)
+                Rect().fill(.borderStrong).frame(width: 28, height: 1)
+                Circle().fill(.muted).frame(width: 5, height: 5).opacity(0.6)
+            }
+            HStack(spacing: 8) {
+                Text("size=\"sm\" | \"md\" | \"lg\" | \"xl\"").font(size: 11, weight: .regular).color(.muted)
+                Rect().fill(.borderStrong).frame(width: 28, height: 1)
+                Circle().fill(.muted).frame(width: 5, height: 5).opacity(0.6)
+            }
+        }
+        Spacer()
+        VStack(spacing: 28, alignment: .leading) {
+            HStack(spacing: 8) {
+                Circle().fill(.muted).frame(width: 5, height: 5).opacity(0.6)
+                Rect().fill(.borderStrong).frame(width: 28, height: 1)
+                Text("Out-of-phase spring physics").font(size: 11, weight: .regular).color(.muted)
+            }
+            HStack(spacing: 8) {
+                Circle().fill(.muted).frame(width: 5, height: 5).opacity(0.6)
+                Rect().fill(.borderStrong).frame(width: 28, height: 1)
+                Text("Live Metal backdrop refraction").font(size: 11, weight: .regular).color(.muted)
+            }
+        }
+    }.padding(h: 28)
+}
+
+// Two-row opposite-sliding colored pills backdrop for GlassCard (glass-card-basic.tsx)
+component SlidingColorPillsBackdrop(phase = 0.0, width = 580.0) {
+    let colors = ["#0a84ff", "#ff6b3d", "#30d158", "#ff375f", "#ffd60a", "#bf5af2"]
+    ZStack {
+        for row in range(2) key row {
+            let travel = row == 0 ? phase * 32.4 : -phase * 27.0
+            let first = floor(travel / 108.0)
+            let offset = travel - first * 108.0
+            for col in range(9) key col {
+                let index = ((first + col + row * 3) % 6 + 6) % 6
+                Rect().fill(colors[index]).frame(width: 96, height: 48).cornerRadius(24)
+                    .offset(x: col * 108.0 + 48.0 - width * 0.5 - offset, y: row * 60.0 - 30.0)
+            }
+        }
+        Rect().frame(width: width, height: 108)
+            .gradient(colors: ["stage", color(.stage, opacity: 0), color(.stage, opacity: 0), "stage"], angle: 0, stops: [0, 0.1, 0.9, 1])
+    }.frame(width: width, height: 108).clip()
+}
+
+// Weather Card Content (Istanbul 16° Cloudy H:19° L:15°)
+component WeatherGlassCardContent(navigation, cloud, isDark = false) {
+    let fg = isDark ? "#ffffff" : "#111113"
+    let sub = isDark ? "#ffffffa8" : "#1111139e"
+    VStack(spacing: 0, alignment: .leading) {
+        VStack(spacing: 2, alignment: .leading) {
+            HStack(spacing: 4) {
+                Text("Istanbul").font(.toastAction).lineHeight(points: 19.5).color(fg)
+                SurfaceIcon(icon: navigation, size: 10, ink: fg, filled: true)
+            }
+            Text("16°").font(.cardTemperature).letterSpacing(-1.76).lineHeight(points: 44).color(fg)
+        }
+        Spacer()
+        VStack(spacing: 0, alignment: .leading) {
+            SurfaceIcon(icon: cloud, size: 16, ink: fg, filled: true).margin(bottom: 4)
+            Text("Cloudy").font(.badgeText).lineHeight(points: 16.5).color(fg)
+            Text("H:19° L:15°").font(.badgeText).lineHeight(points: 16.5).color(sub)
+        }
+    }.padding(17).frame(width: 176, height: 176)
+}
+
+// Calendar Card Content (Wednesday 9 · Design review · Team standup)
+component CalendarGlassCardContent(isDark = false, weekday = "", day = 1) {
+    let fg = isDark ? "#ffffff" : "#111113"
+    let sub = isDark ? "#ffffff9e" : "#11111399"
+    VStack(spacing: 0, alignment: .leading) {
+        HStack(spacing: 8, alignment: .firstBaseline) {
+            Text(weekday).font(.tabLabel).lineHeight(points: 21).color(fg)
+            Spacer()
+            Text(str(day)).font(.cardDate).letterSpacing(-1.7).lineHeight(points: 34).color(fg)
+        }
+        Spacer()
+        VStack(spacing: 8, alignment: .leading) {
+            HStack(spacing: 10) {
+                Rect().fill("#0a84ff").frame(width: 4, height: 32.75).cornerRadius(2)
+                VStack(spacing: 0, alignment: .leading) {
+                    Text("Design review").font(.toastAction).lineHeight(points: 16.25).color(fg)
+                    Text("10:00 · Studio").font(.surfaceSmall).lineHeight(points: 16.5).color(sub)
+                }
+            }
+            HStack(spacing: 10) {
+                Rect().fill("#ff6b3d").frame(width: 4, height: 32.75).cornerRadius(2)
+                VStack(spacing: 0, alignment: .leading) {
+                    Text("Team standup").font(.toastAction).lineHeight(points: 16.25).color(fg)
+                    Text("14:30 · Room 4").font(.surfaceSmall).lineHeight(points: 16.5).color(sub)
+                }
+            }
+        }
+    }.padding(21).frame(width: 256, height: 176)
+}
+
+// Docs Utility Pill ("Copy page", "Markdown", "Source")
+component DocsUtilityPill(icon = "doc.on.doc", label = "Copy page") {
+    HStack(spacing: 6) {
+        Image(icon).frame(width: 12, height: 12).color(.muted)
+        Text(label).font(size: 12, weight: .medium).color(.muted)
+    }
+    .padding(h: 10, v: 6)
+    .background(.card)
+    .cornerRadius(8)
+    .border(.separator, 1)
+    .hoverColor(.surface)
+    .cursor("pointingHand")
+}
+
+// "Use it for / Not for" two-column comparison card
+component DocsWhenBlock(use1 = "", use2 = "", avoid1 = "", avoid2 = "") {
+    HStack(spacing: 1, alignment: .top) {
+        VStack(spacing: 10, alignment: .leading) {
+            Text("Use it for").font(size: 13, weight: .semibold).color(.text)
+            HStack(spacing: 8, alignment: .top) {
+                Image("checkmark").frame(width: 12, height: 12).color(.kindNew).margin(top: 3)
+                Text(use1).font(size: 13, weight: .regular).color(.muted)
+            }
+            if use2 != "" {
+                HStack(spacing: 8, alignment: .top) {
+                    Image("checkmark").frame(width: 12, height: 12).color(.kindNew).margin(top: 3)
+                    Text(use2).font(size: 13, weight: .regular).color(.muted)
+                }
+            }
+            Spacer()
+        }.padding(18).grow(1).fillHeight().background(.background)
+
+        VStack(spacing: 10, alignment: .leading) {
+            Text("Not for").font(size: 13, weight: .semibold).color(.text)
+            HStack(spacing: 8, alignment: .top) {
+                Image("minus").frame(width: 12, height: 12).color(.secondary).margin(top: 3)
+                Text(avoid1).font(size: 13, weight: .regular).color(.muted)
+            }
+            if avoid2 != "" {
+                HStack(spacing: 8, alignment: .top) {
+                    Image("minus").frame(width: 12, height: 12).color(.secondary).margin(top: 3)
+                    Text(avoid2).font(size: 13, weight: .regular).color(.muted)
+                }
+            }
+            Spacer()
+        }.padding(18).grow(1).fillHeight().background(.background)
+    }
+    .fillWidth()
+    .background(.separator)
+    .cornerRadius(14)
+    .clip()
+    .border(.separator, 1)
+}
+
+// Monospace code block card with filename header
+component DocsCodeCard(filename = "example.loom", code = "") {
+    VStack(spacing: 0, alignment: .leading) {
+        if filename != "" {
+            HStack(spacing: 8) {
+                Text(filename).font(size: 11, weight: .medium).color(.muted)
+                Spacer()
+                Image("doc.on.doc").frame(width: 12, height: 12).color(.secondary)
+            }
+            .padding(h: 14, v: 9)
+            .fillWidth()
+            .background(.surface)
+            Divider()
+        }
+        Text(code)
+            .font(size: 12, weight: .regular)
+            .color(.text)
+            .selectable()
+            .padding(16)
+            .fillWidth()
+    }
+    .fillWidth()
+    .background(.code)
+    .cornerRadius(14)
+    .clip()
+    .border(.separator, 1)
+}
+
+// API Reference Prop Table Row
+component DocsPropRow(propName = "", propType = "", propDefault = "—", desc = "") {
+    VStack(spacing: 0) {
+        HStack(spacing: 12, alignment: .top) {
+            VStack(spacing: 4, alignment: .leading) {
+                Text(propName).font(size: 13, weight: .semibold).color(.text)
+                Text(desc).font(size: 12, weight: .regular).color(.muted)
+            }.grow(0.44)
+            Text(propType).font(size: 12, weight: .medium).color(.kindImproved).grow(0.32)
+            Text(propDefault).font(size: 12, weight: .regular).color(.muted).grow(0.24)
+        }.padding(h: 14, v: 12).fillWidth()
+        Divider()
+    }.fillWidth()
+}
+
+// ============================================================================

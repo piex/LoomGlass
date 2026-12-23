@@ -1,0 +1,12 @@
+import "glass:ui"
+state ask = false
+state archived = false
+on glassConfirmed(id) { archived = true }
+
+ZStack {
+    GlassButton(id: "archive",label: archived ? "Undo" : "Archive")
+        .onTap { if archived { archived = false } else { ask = true } }
+    GlassDialog(id: "question",presented: $ask,
+        title: "Archive order?",message: "You can undo this change.",
+        confirm: "Archive",destructive: true)
+}.fillWidth().fillHeight().background(.stage)

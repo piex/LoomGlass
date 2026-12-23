@@ -1,0 +1,41 @@
+// Preview in src/site/doc-page.tsx wraps every demo in the same Stage.
+// These are the demo boxes before the stage insets. Smaller examples share
+// the 340 pt minimum. A taller child can still expand if a control wraps.
+let previewBoxHeights = [
+    "glass-accordion-basic.loom":544, "glass-accordion-tiles.loom":480,
+    "glass-badge-inline.loom":254.5, "glass-badge-product.loom":281.5,
+    "glass-button-clear.loom":288, "glass-button-corners.loom":288,
+    "glass-button-group-basic.loom":288, "glass-button-group-vertical.loom":320,
+    "glass-button-props.loom":416, "glass-button-pull.loom":288, "glass-button-scrim.loom":384,
+    "glass-card-basic.loom":288, "glass-card-widgets.loom":470,
+    "glass-date-reel-basic.loom":416, "glass-dialog-alert.loom":352,
+    "glass-dialog-basic.loom":352, "glass-dialog-inline.loom":416, "glass-dialog-stack.loom":352,
+    "glass-dropdown-menu-basic.loom":384, "glass-dropdown-menu-stretch.loom":384,
+    "glass-dropdown-menu-group.loom":288, "glass-input-basic.loom":384,
+    "glass-menu-basic.loom":416, "glass-menu-options.loom":512, "glass-menu-sides.loom":544,
+    "glass-popover-basic.loom":480, "glass-search-basic.loom":480, "glass-select-basic.loom":384,
+    "glass-sweep-basic.loom":352, "glass-sweep-options.loom":432, "glass-toast-basic.loom":352,
+    "glass-toast-custom.loom":352, "glass-toast-types.loom":352, "range-slider-colors.loom":340
+]
+
+// Static text above a preview and the scroll layer both occupy device
+// pixels. Round each once, before adding a glass lens's animated translation.
+func previewPixel(points,density) = round(points * max(1.0,density)) / max(1.0,density)
+func previewInset(narrow) = narrow ? 24.0 : 48.0
+func previewWidth(width,narrow) = max(1.0,width-2.0-2.0*previewInset(narrow))
+
+component GlassPreviewPanel(demo, width, narrow, primary = false) {
+    // Horizontal Carousel and Card use data-bleed. The vertical carousel
+    // uses data-bleed="y". Carousel content computes its own responsive size.
+    let column = demo == "glass-carousel-vertical.loom"
+    let row = demo == "glass-carousel-basic.loom"
+    let inset = column ? 0.0 : previewInset(narrow)
+    let minimum = max(340.0,(previewBoxHeights[demo] ?? 0.0) + 2.0*inset)
+    ZStack {
+        ZStack {
+            Rect().fill("#00000000").frame(width: 1,height: minimum)
+            ZStack { content }.padding(v: row ? inset+24 : 0)
+        }.frame(width: width-2.0).background(.stage).clip().id("preview-"+demo)
+    }.frame(width: width).background(.stage).cornerRadius(primary ? 0 : 16)
+    .clip().border(.separator,primary ? 0 : 1)
+}

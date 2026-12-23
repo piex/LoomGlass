@@ -1,0 +1,12 @@
+import "glass:ui"
+state actions = ["Edit","Duplicate","Archive"]
+state last = "Choose an action"
+
+ZStack {
+    VStack(spacing: 16) {
+        Text(last).font(.fieldText)
+        GlassMenu(id: "actions",items: actions,destructive: 2,
+            symbols: ["pencil","doc.on.doc","archivebox"])
+            .onChange { last = actions[newValue] }
+    }
+}.fillWidth().fillHeight().background(.stage)

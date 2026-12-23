@@ -1,0 +1,324 @@
+// Optical primitives shared by screens and the gallery.
+
+let lgColsDefault = 13
+let lgRowsDefault = 7
+
+// 13x7 (or custom) 40pt radial-faded hairline grid matching glass-button-clear.tsx
+component HairlineGridBackdrop(cols = 13, rows = 7, isDark = false) {
+    let lineCol = isDark ? "#ffffff1a" : "#0000001a"
+    VStack(spacing: 0) {
+        for r in range(rows) key r {
+            HStack(spacing: 0) {
+                for c in range(cols) key c {
+                    let op = lg.gridFade(c, r, cols, rows)
+                    ZStack(alignment: .topLeading) {
+                        Rect().fill(lineCol).fillWidth().frame(height: 1)
+                        Rect().fill(lineCol).frame(width: 1).fillHeight()
+                    }.frame(width: 40, height: 40).opacity(op)
+                }
+            }
+        }
+    }.frame(width: cols * 40, height: rows * 40)
+}
+
+// Reusable Optical Liquid Glass Primitives (Backed by lg_* Metal Shaders)
+// ============================================================================
+
+// Metal encoding shared by GlassSurface and the standalone public primitive.
+component GlassSurfacePass(body,material,tint,fill,radius,dark,height,pressure,shine,flash,direction) {
+    let clear = material == "clear"
+    ZStack { content }
+        .hostData("lg.surface").layerEffect("lg_surface",body,[radius,clear ? 0 : 4,1,tint],fill,
+            [dark ? 1 : 0,0,0.12,clear && shine < 0 ? (dark ? 0.24 : 0.16) : 0],
+            shine >= 0 ? [height,pressure,-1,shine] : [0,0,0,0],
+            [0,0.04,0,1],flash,[direction[0],direction[1],1,clear ? 1 : 0])
+}
+
+// 1. GlassButtonPrimitive — Clear or Tinted Liquid Glass Button over Backdrop
+// mode: 0 = clear edge-refracting glass, 4 = tinted solid liquid glass
+component GlassButtonPrimitive(
+    stageW = 520,
+    stageH = 260,
+    btnW = 136,
+    btnH = 64,
+    offsetX = 0,
+    offsetY = 0,
+    scaleX = 1.0,
+    scaleY = 1.0,
+    contentScaleX = 0.0,
+    contentScaleY = 0.0,
+    material = "clear",
+    tintHex = "#ffffff",
+    tintCover = 0.0,
+    cornerRadius = 999,
+    glowAmt = 0.0,
+    small = 0.0,
+    press = 0.0,
+    shine = -1.0,
+    glowSpread = 0.0,
+    glowX = 0.0,
+    glowY = 0.0,
+    lightX = 0.6,
+    lightY = -0.7,
+    isDark = false,
+    showGrid = true
+) {
+    let flashSpan = btnH * (1.65 - 0.95 * small + glowSpread * (3.0 - 2.3 * small))
+    let cx = stageW * 0.5 + offsetX
+    let cy = stageH * 0.5 + offsetY
+    let hx = (btnW * 0.5) * scaleX
+    let hy = (btnH * 0.5) * scaleY
+    ZStack {
+        GlassSurfacePass(body: [cx,cy,hx,hy],material: material,tint: tintCover,fill: tintHex,radius: cornerRadius,
+            dark: isDark,height: btnH,pressure: press,shine: shine,flash: [glowX,glowY,flashSpan,glowAmt],
+            direction: [lightX,lightY]) {
+            ZStack {
+                Rect().fill(.stage).fillWidth().fillHeight()
+                if showGrid { HairlineGridBackdrop(cols: 13, rows: 7, isDark: isDark) }
+            }.frame(width: stageW,height: stageH)
+        }
+
+        ZStack {
+            content
+        }
+        .frame(width: btnW, height: btnH)
+        .offset(x: offsetX, y: offsetY)
+        .scale(x: contentScaleX > 0 ? contentScaleX : scaleX, y: contentScaleY > 0 ? contentScaleY : scaleY)
+    }.frame(width: stageW, height: stageH)
+}
+
+// 2. GlassBadgePrimitive — Capsule Glass Badge with Flowing Marquee Text Underneath
+component GlassBadgePrimitive(
+    badgeText = "New",
+    tintHex = "#ea580c",
+    tintCover = 0.78,
+    badgeWidth = 64.0,
+    backdropLeft = "#00000000",
+    backdropRight = "#00000000",
+    split = 0.0,
+    backdropCorner = [0.0, 0.0, 0.0],
+    surface = "",
+    backdropTile = "", backdropSize = [0,0], backdropOffset = [0,0], backdropRadius = 0,
+    ink = "#ffffff",
+    dot = "#ffffff",
+    phase = 0.0,
+    lightIndex = 0,
+    aim = [0.0,-1.0], aimMix = 0.0,
+    still = false,
+    isDark = false
+) {
+    let darkFlag = isDark ? 1.0 : 0.0
+    let pitch = lg.badgePitch(badgeText)
+    let shift = -(phase % 1.0) * pitch
+    // GlassBadge paints a rectangular source with 6 pt side pads, 8 above
+    // and round(0.9 * 22 + 6) below. Only the lens masks this canvas.
+    let sourceWidth = badgeWidth + 12
+    ZStack {
+        ZStack {
+            ZStack {
+                // GlassBadge fills the entire snapshot with surfaceColorOf(parent)
+                // before drawing descendants. This includes the part hanging outside
+                // a rounded tile. Only a separate sibling is clipped to its outline.
+                if surface == "" {
+                    Rect().fill(.stage).frame(width: sourceWidth, height: 56).offset(y: 9)
+                } else {
+                    Rect().fill(surface).frame(width: sourceWidth, height: 56).offset(y: 9)
+                }
+                if backdropTile != "" {
+                    Rect().fill(backdropTile).frame(width: backdropSize[0], height: backdropSize[1])
+                        .cornerRadius(backdropRadius).offset(x: backdropOffset[0], y: backdropOffset[1])
+                }
+                if split > 0.0 {
+                    HStack(spacing: 0) {
+                        Rect().fill(backdropLeft).frame(width: split + 6, height: 56)
+                        Rect().fill(backdropRight).frame(width: badgeWidth - split + 6, height: 56)
+                    }.offset(y: 9)
+                }
+                Rect().fill(tintHex).frame(width: sourceWidth, height: 56).opacity(tintCover).offset(y: 9)
+                if still {
+                    Text(badgeText).font(.badgeText).color(ink).lineLimit(1).offset(y: -1.0)
+                } else {
+                    for rep in range(5) key rep {
+                        let dotX = (rep - 1) * pitch + shift - badgeWidth * 0.5
+                        Rect().fill(dot).frame(width: 4, height: 4).offset(x: dotX, y: 0.5).hostData("lg.dot")
+                        Text(badgeText).font(.badgeText).color(ink).lineLimit(1)
+                            .offset(x: dotX + pitch * 0.5, y: -1.0).hostData("lg.copy")
+                    }
+                }
+            }
+            // The source moves by fractions of a point. Keep the dot, text
+            // and the parent's larger background in one local coordinate space.
+            .pixelCenter("exact").frame(width: sourceWidth, height: 56)
+            .offset(y: -9)
+        }
+        .frame(width: sourceWidth, height: 56)
+        .clip()
+        .layerEffect(
+            "lg_surface",
+            [sourceWidth * 0.5, 19.0, badgeWidth * 0.5, 11.0],
+            [999.0, 5.0, 1.0, 0.0],
+            // The reflection omits the badge itself, including its text and tint.
+            backdropLeft,
+            [darkFlag, 0.0, 0.12, 0.0],
+            backdropRight,
+            [split > 0.0 ? split + 6 : 0.0, 0.1, 0.0, 1.0],
+            [6.0-backdropCorner[0], 8.0-backdropCorner[1], backdropCorner[2], 0.0],
+            [aim[0], aim[1], aimMix, tintCover <= 0.6 ? 1.0 : 0.0]
+        )
+        // Loom pins oversized children at the top. Align lens y=19 with the 36 pt host midpoint.
+        .offset(y: -1)
+    }.frame(width: badgeWidth + 16, height: 36).id("badge-lens-" + str(lightIndex))
+}
+
+// 3. GlassRangeSliderPrimitive — RangeSlider with Morphing Refracting Thumb Lens
+component GlassRangeSliderPrimitive(
+    trackW = 300,
+    value = 40.0,
+    press = 0.0,
+    stretchX = 0.0,
+    glow = 0.0, glowX = 0.0, glowY = 0.0,
+    aimX = 0.0, aimY = -1.0, aimMix = 0.0,
+    icons = true,
+    accentHex = "#3291FF",
+    isDark = false
+) {
+    let stageW = trackW + 76
+    let stageH = 112.5
+    let frac = min(1.0, max(0.0, value / 100.0))
+    let trackLeft = 38.0
+    let thumbY = 30.0
+    let morph = clamp(press, -0.12, 1.15)
+    let clear = clamp(press, 0.0, 1.0)
+    let halfW = 24.75 + 21.1875 * morph
+    let halfH = 12.75 + 9.75 * morph
+    let inset = halfW * (1.0 - 0.44 * clear)
+    let thumbX = trackLeft + clamp(frac * trackW - 8.25 * clear, inset, trackW - inset)
+    let darkFlag = isDark ? 1.0 : 0.0
+    let fillW = frac > 0.0 ? max(12.0, frac * trackW) : 0.0
+    ZStack {
+        ZStack {
+            ZStack(alignment: .leading) {
+                Rect().fill(.track).frame(width: trackW, height: 12).cornerRadius(6)
+                Rect().fill(accentHex).frame(width: fillW, height: 12).cornerRadius(6).hostData("lg.trackFill")
+            }.frame(width: trackW, height: 12).offset(y: thumbY-stageH*0.5)
+        }
+        .frame(width: stageW, height: stageH)
+        .hostData("lg.lens").layerEffect(
+            "lg_control_lens",
+            [thumbX, thumbY, halfW, halfH],
+            [min(halfH - 0.375, 12.75 + 34.5 * clear), 10.71 + 12.54 * clear,
+                (2.25 + 11.625 * clear) * (0.06 + 0.94 * clear), 1.0 - clear],
+            [1.0 + abs(stretchX), 1.0 - abs(stretchX) * 0.45, -22.5 * stretchX, 0.12 * clear],
+            [darkFlag, 0.55 * (0.04 + 0.96 * clear), 0.12 * (0.55 + 0.45 * clear) * clear, 0.08 * clear],
+            [aimX, aimY, aimMix, clamp(glow,0.0,1.0) * (isDark ? 0.16 : 0.30)],
+            [glowX, glowY, clamp(1.8 * halfW,36.0,180.0), 0.0],
+            [0.0, -2.0, 1.0, 0.0], [0.375, 8.25 * (0.5 + 0.5 * clear), 12.75 * (0.6 + 0.4 * clear), 0.0]
+        )
+        // Icon.tsx paints the two 16pt symbols above the canvas. They stay
+        // crisp where the clear thumb overhangs an endpoint.
+        if icons {
+            let iconY = thumbY-stageH*0.5
+            let iconX = trackW*0.5+24
+            Path("M20.5 14.2 C17.4639 15.18 14.1346 14.3773 11.8787 12.1213 C9.6227 9.8654 8.82 6.5361 9.8 3.5 C5.9767 4.734 3.5396 8.4763 3.9569 12.4721 C4.3743 16.4678 7.5322 19.6257 11.5279 20.0431 C15.5237 20.4604 19.266 18.0233 20.5 14.2Z").fill("#00000000").border("#737373",1.3333)
+                .lineCap("round").lineJoin("round").frame(width: 11.06,height: 11.06).offset(x: -iconX,y: iconY)
+            ZStack {
+                Path("M12 2.5V4.5 M12 19.5V21.5 M4.6 4.6L6 6 M18 18L19.4 19.4 M2.5 12H4.5 M19.5 12H21.5 M4.6 19.4L6 18 M18 6L19.4 4.6")
+                    .fill("#00000000").border("#737373",1.3333).lineCap("round").frame(width: 12.667,height: 12.667)
+                Circle().fill("#00000000").border("#737373",1.3333).frame(width: 6.667,height: 6.667)
+            }.frame(width: 16,height: 16).offset(x: iconX,y: iconY)
+        }
+    }.frame(width: stageW, height: stageH)
+}
+
+// 4. GlassSwitchPrimitive — Switch with Swelling Clear Crossing Lens
+component GlassSwitchPrimitive(
+    isOn = true,
+    position = nil,
+    press = 0.0,
+    accentHex = "#3291FF",
+    aim = [1.0,0.0], aimMix = 0.0,
+    glow = 0.0, glowX = 0.0, glowY = 0.0,
+    isDark = false
+) {
+    let stageW = 120.0
+    let stageH = 112.0
+    let progress = position == nil ? (isOn ? 1.0 : 0.0) : position
+    let knobX = 60.0 + (progress - 0.5) * (47.0 * 28.0 / 60.0)
+    let knobY = 80.0 * 28.0 / 60.0
+    let unit = 28.0 / 60.0
+    let scale = 51.0 * 1.55 / 120.0
+    let morph = 1.0 + 0.55 * clamp(press, -0.12, 1.15)
+    let clear = clamp(press, 0.0, 1.0)
+    let halfW = 40.5 * unit * morph
+    let halfH = 25.5 * unit * morph
+    let bevel = ((51.0 * 0.42) * (1.0 - clear) + 62.0 * scale * clear) * unit
+    let refract = (6.0 * scale * (1.0 - clear) + 26.0 * clear) * (0.06 + 0.94 * clear) * unit
+    let darkFlag = isDark ? 1.0 : 0.0
+    ZStack {
+        // Keep the track and the refracting samples on the same animation frame.
+        Rect().fill(accentHex).frame(width: stageW, height: stageH)
+        .hostData("lg.lens").layerEffect(
+            "lg_control_lens",
+            [knobX, knobY, halfW, halfH],
+            [halfH - unit, bevel, refract, 1.0 - clear],
+            [1.0, 1.0, 0.0, 0.12 * clear],
+            [darkFlag, 0.55 * (0.04 + 0.96 * clear), 0.12 * (0.55 + 0.45 * clear) * clear, 0.08 * clear],
+            [aim[0]-(knobX-60.0), aim[1], aimMix, clamp(glow, 0.0, 1.0) * (isDark ? 0.16 : 0.3)],
+            [glowX, glowY, clamp(1.8 * halfW, 36.0, 180.0), 0.0],
+            [0.0, -3.0, 1.0, 0.0],
+            [unit, 22.0*scale*unit*(0.5+0.5*clear), 34.0*scale*unit*(0.6+0.4*clear), clamp(progress,0.0,1.0)]
+        ).offset(x: 32.0-stageW*0.5, y: 14.0-knobY)
+    }.frame(width: 64, height: 28)
+}
+
+// 5. GlassCheckboxPrimitive — Checkbox Under Permanent Clear Refracting Glass Cap
+component GlassCheckboxPrimitive(
+    checked = true,
+    circleShape = false,
+    press = 0.0,
+    aim = [1.0,0.0], aimMix = 0.0,
+    fillProgress = -1.0,
+    light = 0.0,
+    lightX = 0.0,
+    lightY = 0.0,
+    accentHex = "#3291FF",
+    isDark = false
+) {
+    let box = 22.0
+    let p = clamp(fillProgress < 0.0 ? (checked ? 1.0 : 0.0) : fillProgress, 0.0, 1.0)
+    let held = clamp(press, 0.0, 1.0)
+    let halfCap = 13.2 * (1.0 + 0.18 * clamp(press, -0.12, 1.15))
+    let r = circleShape ? 11.0 : 6.6
+    ZStack {
+        // The shader reads this swatch and draws the recessed box and its mark
+        // at each refracted sample, including subpixel positions along the stroke.
+        Rect().fill(accentHex).frame(width: 39.6, height: 57.2)
+        .hostData("lg.lens").layerEffect("lg_control_lens",
+            [19.8, 19.8, halfCap, halfCap],
+            [r * halfCap / 11.0, 11.088 + held * 5.0072, 5.2826 + held * 4.3226, 0.0],
+            [1.0, 1.0, 0.0, 0.12],
+            [isDark ? 1.0 : 0.0, 0.55, 0.12 * (0.55 + 0.45 * held), 0.08],
+            [aim[0], aim[1], aimMix, clamp(light, 0.0, 1.0) * (isDark ? 0.16 : 0.3)],
+            [lightX, lightY, 36.0, 0.0], [0.0, -1.0, 0.0, 0.0],
+            [0.22, 5.7112 * (0.5 + 0.5 * held), 8.8264 * (0.6 + 0.4 * held), p])
+        .offset(x: -8.8, y: -8.8)
+    }.frame(width: box, height: box)
+}
+
+component SurfaceIcon(icon, size, ink, filled = false) {
+    let scale = size / 24.0
+    ZStack {
+        Path(icon.d).fill(filled ? ink : "#00000000").border(ink, 1.5 * scale).lineCap("round").lineJoin("round")
+            .frame(width: icon.w * scale, height: icon.h * scale).offset(x: icon.dx * scale, y: icon.dy * scale)
+    }.frame(width: size, height: size)
+}
+
+// A prelude slot bridges the screen's environment into imported modules.
+// The caller's content stays in its own lexical and row scopes.
+component GlassContext(id) {
+    slot render(__glassMounts[id],__glassDark,__glassReduced)
+}
+
+component GlassEditorContext(id) {
+    slot render(__glassMounts[id],__glassDark,__glassReduced,__glassComposing == id+".glassField")
+}

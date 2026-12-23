@@ -1,0 +1,8 @@
+import "glass:ui"
+state alignment = 0
+
+ZStack {
+    GlassButtonGroup(id: "align",selection: $alignment,
+        items: ["Left","Center","Right"],width: 320,
+        symbols: ["text.alignleft","text.aligncenter","text.alignright"])
+}.fillWidth().fillHeight().background(.stage)

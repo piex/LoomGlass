@@ -1,0 +1,8 @@
+import "glass:ui"
+
+ZStack {
+    HStack(spacing: 12) {
+        GlassBadge(id: "sale",label: "Sale",color: "#ea580c")
+        GlassBadge(id: "live",label: "On air",moving: true,width: 98)
+    }
+}.fillWidth().fillHeight().background(.stage)

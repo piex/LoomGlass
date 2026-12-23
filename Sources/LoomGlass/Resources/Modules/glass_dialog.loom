@@ -1,0 +1,33 @@
+import lg
+import "glass:button"
+
+func dialogRowStacks(answers,width) = count(answers) > 2 ||
+    any(answers,a => lg.buttonTextWidth(a[1],48)+40 > (width-40)*0.5)
+func dialogAnswerWidth(width,stack) = stack ? width-30 : (width-40)*0.5
+func dialogAnswerX(i,width,stack) = stack ? 0 : (i-0.5)*(width+10)
+func dialogAnswerY(i,height,stack) = height*0.5-39-(stack ? 58*i : 0)
+
+component GlassDialogTitle(label,width,lines = 1) {
+    Text(label).font(.surfaceLabel).lineHeight(points: 22).lineLimit(lines)
+        .color(.text).frame(width: width,height: 22*lines,alignment: .leading)
+}
+
+component GlassDialogDescription(label,width,lines = 1) {
+    Text(label).font(.dialogBody).lineHeight(points: 20).lineLimit(lines)
+        .color(.text).opacity(0.7).frame(width: width,height: 20*lines,alignment: .leading)
+}
+
+component DialogAnswerFace(label,variant,w,dark,hover,pressure) {
+    let primary = variant == "solid"
+    let ink = dark ? "#ffffff" : "#171717"
+    let text = primary ? "#ffffff" : (variant == "destructive" ? (dark ? "#ff4245" : "#ff383c") : ink)
+    ZStack {
+        if primary {
+            Rect().fill(dark ? (hover > 0 ? "#009fff" : "#0091ff") : (hover > 0 ? "#0081f2" : "#0088ff"))
+                .frame(width: w,height: 48).cornerRadius(24)
+        } else {
+            Rect().fill(ink).opacity(0.10+0.05*hover).frame(width: w,height: 48).cornerRadius(24)
+        }
+        GlassButtonText(label: label,height: 48,ink: text,x: 0).lineLimit(1)
+    }.frame(width: w,height: 48).cornerRadius(24).scale(1-0.03*pressure).pressOpacity(1.0).cursor("pointingHand")
+}

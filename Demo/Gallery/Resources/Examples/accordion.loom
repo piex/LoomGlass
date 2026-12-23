@@ -1,0 +1,10 @@
+import "glass:ui"
+state open = false
+
+ZStack {
+    GlassAccordion(id: "faq",title: "Can I return my order?",
+        expanded: $open,height: 60) {
+        Text("Yes. Start a return in Orders within 30 days of delivery.")
+            .font(.docBody).color(.secondary)
+    }
+}.fillWidth().fillHeight().background(.stage)

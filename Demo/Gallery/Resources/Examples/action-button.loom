@@ -1,0 +1,12 @@
+import "glass:ui"
+state phase = "idle"
+
+ZStack {
+    GlassActionButton(id: "deploy",label: "Deploy",phase: phase,
+        pending: "Deploying",success: "Deployed")
+        .onTap {
+            phase = "pending"
+            after(1.4) { phase = "success" }
+            after(3.4) { phase = "idle" }
+        }
+}.fillWidth().fillHeight().background(.stage)

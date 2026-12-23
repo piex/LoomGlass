@@ -1,0 +1,22 @@
+.build/
+/dist/
+/Screenshots/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# Optional tooling for motion comparisons
+node_modules/
+.venv/
+__pycache__/
+
+# Local configuration and signing credentials
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.mobileprovision
+*.provisionprofile

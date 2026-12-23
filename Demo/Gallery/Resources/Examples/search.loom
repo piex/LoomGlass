@@ -1,0 +1,14 @@
+import "glass:ui"
+state query = ""
+state cities = ["Beijing","Berlin","Paris","Tokyo"]
+
+ZStack {
+    VStack(spacing: 14) {
+        GlassSearch(id: "city",text: $query,placeholder: "Find a city")
+        let hits = filter(cities,c => indexOf(lower(c),lower(query)) >= 0)
+        for city in slice(hits,0,4) key city {
+            Text(city).font(.fieldLabel)
+        }
+        if count(hits) == 0 { Text("No matching city") }
+    }
+}.fillWidth().fillHeight().background(.stage)

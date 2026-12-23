@@ -1,0 +1,6 @@
+import "glass:ui"
+state delivery = [2026,12,15,14,30]
+
+ZStack {
+    GlassDateReel(id: "arrival",date: $delivery,width: 330,showsTime: true)
+}.fillWidth().fillHeight().background(.stage)

@@ -1,0 +1,9 @@
+import "glass:ui"
+state playing = false
+
+ZStack {
+    GlassButton(id: "player",label: playing ? "Pause" : "Play",
+        size: "xl",symbol: playing ? "pause.fill" : "play.fill",
+        iconPosition: "start",color: "#0a6cff")
+        .onTap { playing = !playing }
+}.fillWidth().fillHeight().background(.stage)

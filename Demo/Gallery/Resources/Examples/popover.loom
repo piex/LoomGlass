@@ -1,0 +1,12 @@
+import "glass:ui"
+state visible = false
+
+ZStack {
+    GlassPopover(id: "hint",label: "Details",presented: $visible) {
+        VStack(spacing: 16) {
+            Text("Delivery takes 2–3 days.").font(.bodySm)
+            GlassButton(id: "ok",label: "Got it",size: "sm",
+                color: "#0a6cff").onTap { visible = false }
+        }
+    }
+}.fillWidth().fillHeight().background(.stage)

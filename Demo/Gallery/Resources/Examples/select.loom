@@ -1,0 +1,7 @@
+import "glass:ui"
+state delivery = 0
+
+ZStack {
+    GlassSelect(id: "shipping",selection: $delivery,
+        items: ["Standard","Express","Pick up"])
+}.fillWidth().fillHeight().background(.stage)

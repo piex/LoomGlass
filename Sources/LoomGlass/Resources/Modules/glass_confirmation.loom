@@ -1,0 +1,56 @@
+import "glass:layer"
+import lg
+import "glass:motion"
+import "glass:button"
+
+// The alarm and Send share the XL geometry in glass-slide-to-confirm.tsx.
+// The fill has a second copy of the text in exactly the same coordinates.
+func confirmationProgress(at,span) = clamp(at/span,0.0,1.0)
+func confirmationShift(p) = 48.0+12.0*p
+func confirmationFade(p,c) = (1.0-0.7*p)*(1.0-unitEase(c*3.0))
+
+component ConfirmationText(label,ink,semibold = false) {
+    let width = lg.confirmationTextWidth(label,semibold)
+    let dx = glassContentInset(ceil(width)+8,width,0)
+    ZStack {
+        if semibold { Text(label).font(.snoozeLabel).color(ink).offset(x: dx,y: 2) }
+        else { Text(label).font(.confirmLabel).color(ink).offset(x: dx,y: 2) }
+    }.frame(width: ceil(width)+8,height: 32)
+}
+
+component ConfirmationLabel(label,phase,dark,reduced,dx,dy) {
+    let width = lg.confirmationTextWidth(label,false)
+    let box = ceil(width)+8
+    ZStack {
+        if reduced {
+            ConfirmationText(label: label,ink: dark ? "#d4d4d4" : "#525252")
+        } else {
+            ConfirmationText(label: label,ink: "#ffffff")
+                .hostData("lg.shimmer").layerEffect("lg_control_lens",
+                    [phase*0.5,2.0*count(label),dark ? 1.0 : 0.0,width],
+                    [0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],
+                    [0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0],[0.0,3.0,0.0,0.0])
+        }
+    }.frame(width: box,height: 32).offset(x: dx+glassCenterRemainder(0,box)+0.5,y: dy)
+}
+
+component ConfirmationStatus(label,ink,edge,dy,entered,collapse) {
+    let advance = lg.confirmationTextWidth(label,false)
+    let width = ceil(advance)+8
+    ConfirmationText(label: label,ink: ink)
+        .opacity(unitEase((collapse-0.5)*2.0)*entered)
+        .blur(3.0*(1.0-entered))
+        .offset(x: edge-12-advance*0.5+glassCenterRemainder(0,width),y: dy+4.0*(1.0-entered))
+}
+
+// The glyph rides on top of the lens, outside its refracted backdrop.
+// Its ink, swap/morph, halo/spinner and angle use the same pose as the glass.
+component ConfirmationLens(body,clear,light,beam,flash,dark,mirror,dissolve,rail,mark) {
+    ZStack { content }
+        .hostData("lg.rail").layerEffect("lg_control_lens",body,
+            [999.0,36.96+24.42*clear,(5.94+30.69*clear)*(0.06+0.94*clear),1.0-clear],
+            [mark[0],mark[1],flash,0.12*clear],
+            [dark ? 1.0 : 0.0,0.55,0.12*(0.55+0.45*clear),0.08],
+            light,[beam[0],beam[1],mark[2],mark[3]],
+            [0.12*clear,0.0,mirror ? 3.0 : 2.0,dissolve],rail)
+}

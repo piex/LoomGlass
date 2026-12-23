@@ -1,0 +1,64 @@
+import lg
+
+// The web flex row keeps its fractional text advance. Keep the difference
+// between the Core Text advance and the measured whole-point line box on
+// the outside of the centered row, including the control hit area.
+func glassControlCenterOffset(label, description) {
+    let advance = lg.controlLabelWidth(label,description)
+    return (ceil(advance) - advance)*0.5
+}
+
+// Shared label slot for controls with a separately clickable caption.
+// Keep the hit box centered. Only the Geist glyphs need baseline adjustment.
+component GlassControlLabel(label, description = "", dark, line = 19.5, minHeight = 0) {
+    // The single 19.5 pt line falls between pixel rows in Loom's centered stack.
+    let baseline = line == 19.5 && description == "" ? -0.5 : -1.5
+    VStack(spacing: 0, alignment: .leading) {
+        Text(label).font(.controlLabel).color(dark ? "#ffffff" : "#171717")
+            .lineLimit(1).frame(height: line).offset(y: baseline)
+        if description != "" {
+            Text(description).font(.toolHint).color("#737373")
+                .lineLimit(1).frame(height: 18).offset(y: baseline)
+        }
+    }.frame(height: max(minHeight,line + (description == "" ? 0 : 18))).cursor("pointingHand")
+}
+
+// The track and its labels are sampled by the moving selection. At rest
+// a second pass restores the text inside the frosted part of the lens.
+component GlassTrackLens(w,h,cx,hx,hy,clear,size,dark,light,glint,spread,glow,shadow) {
+    let rect = [cx,h*0.5,hx,hy]
+    let frost = 1-clear
+    ZStack {
+        ZStack { slot track }.frame(width: w,height: h)
+            .hostData("lg.track").layerEffect("lg_control_lens",rect,
+                [999,(16.8+(27.9-16.8)*clear)*size,(6+31*clear)*0.45*(0.06+0.94*clear)*size,frost],
+                [1,1,0,0.12*clear],[dark ? 1 : 0,0.55*clear,shadow,0.08*clear],
+                light,glint,[0.12*clear,1,0,0],[size,0,48*(1.6+1.2*spread),3.55*glow])
+        if frost > 0.001 {
+            ZStack { slot labels }.frame(width: w,height: h)
+                .hostData("lg.frost").layerEffect("lg_control_lens",rect,[999,0,0,frost],
+                    [1,1,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,2,0,0])
+        }
+    }.frame(width: w,height: h)
+}
+
+// A single disclosure and the gallery's parting FAQ stack use the same
+// per-row frost, rounded joins, moving boundary and press light.
+component GlassAccordionTiles(w,h,width,rows,tops,heights,light,reach,dark,selection = -1,scene = []) {
+    ZStack { content }.frame(width: w,height: h)
+        .hostData("lg.tiles").layerEffect("lg_accordion",[1,selection,count(heights),dark ? 1 : 0],
+            [w*0.5,tops[0],width,width],light,reach,
+            [scene[0] ?? w,scene[1] ?? h,0,10.25],rows,tops,heights)
+}
+
+component GlassDisclosureTitle(title,w,ink,hover,chevron) {
+    HStack(spacing: 16) {
+        if hover { Text(title).font(.tileFAQ,weight: .semibold).color(ink).lineLimit(1).underline() }
+        else { Text(title).font(.tileFAQ,weight: .semibold).color(ink).lineLimit(1) }
+        Spacer()
+        ZStack {
+            Path("M0 0 L4 4 L8 0").fill("#00000000").border(ink,1.333).lineCap("round").lineJoin("round")
+                .frame(width: 8,height: 4)
+        }.frame(width: 16,height: 16).opacity(0.6).rotation(180*chevron).hostData("lg.chevron")
+    }.frame(width: w,height: 44).cursor("pointingHand")
+}

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoomGlass · 动效与性能验收</title>
+<style>
+:root { color-scheme:light; --page:#f4f5f7; --sheet:white; --ink:#172332; --muted:#576477; --line:#dfe4e9; --accent:#1358d3; --wash:#e8f1ff; --green:#08745e; font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif; font-variant-numeric:tabular-nums; }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--page) }
+main,header { max-width:1170px; margin:auto; padding:0 30px }
+header,.row,.modes,.links,.buttons,.tools,.cardtop,nav { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+header { margin-top:25px; margin-bottom:22px; justify-content:space-between }
+nav { gap:24px; font-size:14px }
+a { color:var(--accent); text-decoration:none }
+a:hover { text-decoration:underline }
+header strong { font-size:20px; letter-spacing:-.65px }
+header span,.note,small,figcaption { color:var(--muted); font-size:13px }
+h1,h2,p,figure,dl,dd { margin:0 }
+h1 { font-size:29px; font-weight:650; letter-spacing:-.8px }
+h2 { font-size:19px; font-weight:650; letter-spacing:-.4px }
+p { color:var(--muted); font-size:14px }
+section { scroll-margin-top:15px; margin:18px 0; padding:24px; border:1px solid var(--line); border-radius:20px; background:var(--sheet) }
+.row { justify-content:space-between }
+.summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 0 }
+.summary div { padding:14px 17px; background:var(--sheet); border:1px solid var(--line); border-radius:14px }
+dt { font-size:13px; color:var(--muted) }
+dd { font-size:23px; letter-spacing:-.5px; font-weight:610; white-space:nowrap }
+select,button { font:inherit; font-size:14px; cursor:pointer; color:inherit; border:1px solid var(--line); background:var(--sheet); padding:6px 12px; border-radius:10px }
+button:hover,button[aria-pressed=true],select:hover { background:var(--wash); color:var(--accent) }
+button[aria-pressed=true] { border-color:transparent; font-weight:600 }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+button:disabled { opacity:.5; cursor:default }
+#scene { font-size:16px; font-weight:600; max-width:100% }
+.modes { gap:3px; border-radius:12px; padding:3px; background:var(--page) }
+.modes button { border:0; background:transparent; color:var(--muted); border-radius:9px }
+.modes button[aria-pressed=true] { background:var(--sheet); box-shadow:0 1px 3px #1112; color:var(--ink) }
+.tools { margin:10px 0 15px; gap:14px }
+.tools button,.table-link { font-size:13px; background:none; border:0; padding:0; color:var(--accent); white-space:nowrap }
+.tools button:hover,.table-link:hover { text-decoration:underline }
+.samples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+figcaption { display:flex; justify-content:space-between; padding:0 2px 6px; gap:4px; align-items:center; flex-wrap:wrap }
+.aligned { position:relative; aspect-ratio:456/410; border-radius:14px; border:1px solid var(--line); overflow:hidden; background:var(--page) }
+.aligned img { position:absolute; display:block; width:100%; height:100%; object-fit:cover }
+.grid .aligned { aspect-ratio:860/600 }
+.zoom img { transform:scale(1.8) }
+#delta { display:none; mix-blend-mode:difference }
+.difference .result { isolation:isolate; filter:brightness(10) }
+.difference #delta { display:block }
+.difference #short { display:none }
+#deltaTitle { display:none }
+.difference #deltaTitle { display:inline }
+.buttons { margin:16px 0 10px }
+.buttons input { min-width:80px; flex:1; accent-color:var(--accent); cursor:ew-resize }
+#play { background:var(--accent); color:var(--sheet); border:0; min-width:64px }
+#pos { min-width:91px; text-align:center; font:13px ui-monospace,monospace }
+#note { margin-top:10px; min-height:23px }
+.tag { font-size:13px; color:var(--green); font-weight:550 }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:14px 0 }
+video { display:block; width:100%; border-radius:14px; background:#101215; aspect-ratio:456/442 }
+.links { gap:20px; margin-top:12px; font-size:14px }
+.tablewrap { overflow:auto; margin-top:14px; max-height:600px; border:1px solid var(--line); border-radius:12px }
+table { font-size:13px; width:100%; border-spacing:0; white-space:nowrap; text-align:right }
+th,td { padding:8px 13px; border-bottom:1px solid var(--line) }
+th { font-weight:550; background:var(--page); color:var(--muted); position:sticky; top:0; z-index:1 }
+th:first-child,td:first-child { text-align:left; position:sticky; left:0; background:var(--sheet) }
+th:first-child { z-index:2; background:var(--page) }
+tr:last-child td { border:0 }
+tr:hover td, tr.current td { background:var(--wash) }
+td.up { color:var(--green) }
+td.down { color:#ba5915 }
+#raw { padding:0 4px 40px }
+#clocks p,#times p { margin-top:6px }
+[hidden] { display:none!important }
+@media (prefers-color-scheme:dark) {
+ :root { color-scheme:dark; --page:#131619; --sheet:#1f232a; --ink:#f0f4fa; --muted:#aebac9; --line:#323944; --accent:#8fbbff; --wash:#18375c; --green:#63dcc3 }
+ td.down { color:#ffb376 }
+}
+@media(max-width:900px) {
+ .summary { grid-template-columns:repeat(2,minmax(0,1fr)) }
+ header,main { padding:0 16px }
+}
+@media(max-width:620px) {
+ h1 { font-size:24px }
+ section { padding:14px; border-radius:16px }
+ nav,.links { gap:12px }
+ .summary { gap:6px }
+ .summary div { padding:10px }
+ dd { font-size:17px }
+ dt,figcaption { font-size:11px }
+ .samples { gap:6px }
+ .samples .aligned { border-radius:9px }
+ .samples.grid .aligned { aspect-ratio:860/600 }
+ .pair { grid-template-columns:1fr }
+ .buttons { gap:7px }
+ .buttons input { order:1; flex:1 0 100%; height:24px }
+ #pos { order:2 }
+ .buttons button,.buttons select { padding:6px 9px }
+ #pos { margin-left:auto; min-width:auto; font-size:11px }
+ #scene { font-size:14px }
+ .modes button { font-size:13px }
+ th,td { padding:7px 9px }
+}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="row"><svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="sea" x1=".25" y1="0" x2=".72" y2="1"><stop stop-color="#59dafa"/><stop offset="1" stop-color="#1540db"/></linearGradient></defs><rect width="36" height="36" rx="11" fill="url(#sea)"/><g fill="none" stroke="white" stroke-width="1.5"><rect x="7.5" y="10" width="21" height="10.5" rx="5.25"/><rect x="7.5" y="16" width="21" height="10.5" rx="5.25"/></g></svg>
+  <strong>LoomGlass</strong><span>1.1 → 1.2</span>
+ </div>
+ <nav aria-label="章节"><a href="#compare">逐帧对照</a><a href="#times">组件耗时</a><a href="#clocks" id="liveLink">显示回调</a><a href="#movies" id="movieLink">窗口实录</a></nav>
+</header>
+<main>
+ <h1>动效与性能验收</h1>
+ <p id="outline"></p>
+ <dl id="headline" class="summary" aria-label="公开组件的汇总数据"></dl>
+ <section id="compare" aria-label="逐帧对照">
+  <div class="row">
+   <select id="scene" aria-label="测试场景"></select>
+   <div class="modes" aria-label="外观与动效"><button data-mode="light" aria-pressed="true">浅色</button><button data-mode="dark" aria-pressed="false">深色</button><button data-mode="reduced" aria-pressed="false">减少动态效果</button></div>
+  </div>
+  <div class="tools"><span class="note">关键帧</span><button data-jump="ActionInSweep:1">按钮收缩</button><button data-jump="ActionInSweep:14">下移 36 点</button><button data-jump="ActionInSweep:40">上移 52 点</button><button data-jump="GlassSlideToConfirm:18">松手确认</button><button data-jump="spinner-36-1:10">36 个按钮</button></div>
+  <div class="samples">
+   <figure><figcaption>1.1.0　改造前<a id="oldImg" target="_blank" rel="noopener">原图 ↗</a></figcaption><div class="aligned"><img id="before" alt="改造前的渲染帧"></div></figure>
+   <figure><figcaption><span id="short">1.2.0　混合架构</span><span id="deltaTitle">像素差 ×10</span><a id="newImg" target="_blank" rel="noopener">原图 ↗</a></figcaption><div class="aligned result"><img id="after" alt="改造后的渲染帧"><img id="delta" alt="" aria-hidden="true"></div></figure>
+  </div>
+  <div class="buttons">
+   <button id="play">播放</button><button id="prev" aria-label="前一帧">‹</button><button id="next" aria-label="后一帧">›</button>
+   <input id="slider" type="range" min="0" max="254" value="14" aria-label="查看采样帧">
+   <output id="pos"></output><select id="speed" aria-label="播放倍速"><option value=".25" selected>¼ 倍</option><option value=".5">½ 倍</option><option value="1">原速</option></select><button id="zoom" aria-pressed="false">放大</button><button id="diff" aria-pressed="false">看差异</button>
+  </div>
+  <div class="row"><span id="frameStatus" class="tag"></span><span class="note" id="details"></span></div>
+  <p id="note"></p>
+  <p class="note" hidden id="diffNote">右侧以 10 倍亮度显示两图的颜色差，黑色表示一致。浏览器缩放会影响预览，统计数字来自未经缩放的原图。</p>
+  <p class="note">两侧使用相同时间步的 2× PNG。完整时序可逐帧查看，网格与减少动态效果仅保留三个采样点。播放速度受浏览器解码影响。</p>
+ </section>
+ <section id="times">
+  <div class="row"><h2>组件每帧处理耗时</h2><select id="subset" aria-label="表格范围"><option value="all">全部场景</option><option value="components">22 个公开组件</option><option value="others">8 个组合与压力场景</option><option value="diff">有画面变化</option></select></div>
+  <p id="method"></p>
+  <div class="tablewrap"><table aria-label="主线程耗时"><thead><tr><th>场景</th><th>中位数 μs</th><th>新版耗时变化</th><th>P95 μs</th><th>表达式求值次数</th><th>画面变化 / 对数</th></tr></thead><tbody id="timeRows"></tbody></table></div>
+  <p>点场景名查看画面。统计包含动画收尾和静止帧，按场景设定的帧数汇总。P95 取从小到大排列后第 95 百分位的样本。正数表示耗时增加。</p>
+  <div class="links"><a href="summary.csv">组件汇总</a><a href="before/frames.csv">旧版逐帧数据</a><a href="after/frames.csv">新版逐帧数据</a><a href="pixels.csv">图像哈希与像素差</a></div>
+ </section>
+ <section id="clocks">
+  <div class="row"><h2>真实窗口的显示回调</h2><select id="hz" aria-label="选择屏幕刷新率"></select></div>
+  <p>独立计量窗口显示期间的回调。间隔超过当次目标周期 1.5 倍算长间隔，结束时间晚于目标算超时。系统调频和应用分频会改变回调间隔。这些指标无法测量 GPU 完成时间或最终上屏帧率。</p>
+  <div class="tablewrap"><table aria-label="实际显示回调"><thead><tr><th>场景</th><th>回调数</th><th>间隔 P95 ms</th><th>处理 P95 μs</th><th>长间隔</th><th>超时</th><th>分频回调</th></tr></thead><tbody id="clockRows"></tbody></table></div>
+  <div class="links"><a href="displays.csv">下载回调统计</a></div>
+ </section>
+ <section id="movies">
+  <h2>部署按钮的窗口实录</h2>
+  <p>两段独立采集的窗口视频有不同的预录时长。按各自的时间戳检查每一帧，另在两次位移处检查按钮下缘和旧位置的阴影。</p>
+  <div class="pair" id="videoPair"></div>
+  <div class="links"><a href="before/seam.csv">旧版逐帧检测</a><a href="after/seam.csv">新版逐帧检测</a><a href="before/ActionInSweep-light.csv">旧版遮罩参数</a><a href="after/ActionInSweep-light.csv">新版遮罩参数</a></div>
+ </section>
+ <div id="raw"><p>画面以本地 1.1.0 源码包为基线，直接加载公开 Loom 组件。演示首页和 React 参考站另行验证。</p>
+  <div class="links"><a href="metrics.json">完整统计 JSON</a><a href="api.json">公开接口清单</a><a href="#compare">返回逐帧对照 ↑</a></div>
+ </div>
+</main>
+<script>
+"use strict";
+const data = __GLASS_DATA__;
+const $ = id => document.getElementById(id);
+const num = value => value.toLocaleString("zh-CN",{maximumFractionDigits:2});
+const pair = (both, read) => both.map(item => num(read(item))).join(" → ");
+const delta = (a,b) => 100*(b/a-1);
+const percent = value => (value>0?"+":"") + value.toFixed(1) + "%";
+const labels = {ActionInSweep:"按钮与波纹",SideSweep:"侧向波纹",SliderDrag:"滑块拖动",SwitchDrag:"开关拖动",all:"全部场景"};
+function title(name) {
+ if (labels[name]) return labels[name];
+ if (!name.startsWith("spinner-")) return name;
+ const [prefix,total,busy] = name.split("-");
+ return total+" 个按钮 · "+busy+" 个加载中";
+}
+function node(tag, text, parent) {
+ const el = document.createElement(tag); el.textContent = text; parent.append(el); return el;
+}
+const [old, current] = data.components;
+$("outline").textContent = "22 个公开组件，另有 8 个组合与压力场景。以下四项仅汇总 22 个公开组件，每版共 "+num(old.n)+" 帧。";
+const controls = data.scenes.filter(s=>s.component);
+const overview = [
+ ["每帧中位数 · μs",pair(data.components,x=>x.p50)],
+ ["每帧 P95 · μs",pair(data.components,x=>x.p95)],
+ ["表达式求值次数变化",percent(delta(old.evaluations,current.evaluations))],
+ ["像素一致的画面对数",num(controls.reduce((n,s)=>n+s.tested-s.changed,0))+" / "+num(controls.reduce((n,s)=>n+s.tested,0))]];
+for (const [label,value] of overview) {
+ const el = node("div","",$("headline")); node("dt",label,el); node("dd",value,el);
+}
+const options = [node("optgroup","",$("scene")),node("optgroup","",$("scene"))];
+options[0].label="公开组件"; options[1].label="组合与压力场景";
+for (const s of data.scenes) node("option",title(s.name),options[s.component?0:1]).value=s.name;
+let selected, mode="light", rows, position, playing=false, ticket=0, index=0;
+const samples=document.querySelector(".samples");
+function halt() {
+ playing=false; cancelAnimationFrame(ticket); $("play").textContent="播放";
+}
+function show(i) {
+ index=Math.max(0,Math.min(i,rows.length-1));
+ const [frame,a,b,changed]=rows[index];
+ position=frame; $("slider").value=index;
+ $("delta").src=$("before").src=$("oldImg").href="frames/"+a;
+ $("after").src=$("newImg").href="frames/"+b;
+ $("pos").textContent=frame+" / "+rows.at(-1)[0]+" 帧";
+ $("frameStatus").textContent=(changed ? num(changed)+" 个像素有变化" : "两幅原图像素一致");
+ $("details").textContent="场景耗时中位数　"+pair(selected.cpu, x=>x.p50)+" μs";
+ $("prev").disabled=index===0; $("next").disabled=index===rows.length-1;
+ const theme=mode==="dark"?"深色":"浅色";
+ let msg = theme+"外观下，当前场景共检查 "+rows.length+" 对画面，"+selected.modes[mode].changed.length+" 对有变化。";
+ if (mode==="reduced") msg="减少动态效果会保留手指位移和业务状态变化。拖动与点击场景的中间帧可随输入变化。";
+ else if (selected.name==="ActionInSweep") {
+  const t=data.trace[0][mode], n=data.trace[1][mode];
+  msg="波纹起点固定，遮罩跟随玻璃轮廓。"+n.samples+" 个有效帧中，横向半径最大误差从 "+num(t.errors.radius_x)+" 点降至 "+num(n.errors.radius_x)+" 点。";
+ } else if (selected.name==="GlassSlideToConfirm") {
+  msg="第 "+frame+" 帧的对勾进度为 "+pair(data.trace,t=>100*t[mode].mark[frame]).replace(" → ","% → ")+"%。第 18 帧松手后，新版按顺序绘制对勾。";
+ }
+ $("note").textContent=msg;
+}
+function choose(name, frame, theme=mode) {
+ halt();
+ selected=data.scenes.find(s=>s.name===name); mode=theme;
+ $("scene").value=name; rows=selected.modes[mode].frames;
+ samples.classList.toggle("grid",name.startsWith("spinner-"));
+ $("slider").max=rows.length-1;
+ $("play").disabled=$("speed").disabled=rows.length<=3;
+ for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed",button.dataset.mode===mode);
+ for (const tr of document.querySelectorAll("tr[data-scene]")) tr.classList.toggle("current",tr.dataset.scene===name);
+ let i=rows.findIndex(f=>f[0]>=frame);
+ show(i<0?rows.length-1:i);
+}
+
+$("scene").onchange=()=>choose($("scene").value,12);
+$("slider").oninput=()=>{halt();show(+$("slider").value)};
+$("next").onclick=()=>{halt();show(index+1)};
+$("prev").onclick=()=>{halt();show(index-1)};
+$("zoom").onclick=()=>$("zoom").setAttribute("aria-pressed",samples.classList.toggle("zoom"));
+$("diff").onclick=()=>{
+ const enabled=samples.classList.toggle("difference");
+ $("diff").setAttribute("aria-pressed",enabled); $("diffNote").hidden=!enabled;
+ $("diff").textContent=enabled?"看新版":"看差异";
+};
+$("speed").onchange=halt;
+for(const button of document.querySelectorAll("[data-jump]")) button.onclick=()=>{
+ const [name,t]=button.dataset.jump.split(":"); choose(name,+t,mode==="reduced"?"light":mode);
+};
+for(const button of document.querySelectorAll("[data-mode]")) button.onclick=()=>choose(selected.name,position,button.dataset.mode);
+$("play").onclick=()=>{
+ if(playing){halt();return}
+ if(index===rows.length-1)show(0);
+ const start=performance.now(), offset=index;
+ playing=true; $("play").textContent="暂停";
+ function tick(time){
+  if(!playing)return;
+  const target=offset+Math.floor((time-start)*selected.fps*Number($("speed").value)/1000);
+  if(target>index)show(target);
+  if(index===rows.length-1)halt();
+  else ticket=requestAnimationFrame(tick);
+ }
+ ticket=requestAnimationFrame(tick);
+};
+function sceneRow(parent,name){
+ const tr=document.createElement("tr"); parent.append(tr);
+ tr.dataset.scene=name;
+ const label=node("td","",tr);
+ if(name==="all")label.textContent=title(name);
+ else{
+  const button=node("button",title(name),label);
+  button.className="table-link";
+  button.onclick=()=>{
+   choose(name,name==="GlassSlideToConfirm"?18:14);
+   $("compare").scrollIntoView(); $("scene").focus({preventScroll:true});
+  };
+ }
+ tr.classList.toggle("current",selected?.name===name);
+ return tr;
+}
+$("method").textContent="固定时间步，预热后每场景 "+data.runs+" 轮。按改造前 → 改造后排列。计时从当帧输入到 Core Animation 提交和刷新，排除截图、初始挂载和 GPU 完成等待。";
+function cpuTable(){
+ const subset=$("subset").value; $("timeRows").replaceChildren();
+ for(const s of data.scenes){
+  if((subset==="components"&&!s.component)||(subset==="others"&&s.component)||(subset==="diff"&&!s.changed))continue;
+  const tr=sceneRow($("timeRows"),s.name), d=delta(s.cpu[0].p50,s.cpu[1].p50);
+  node("td",pair(s.cpu,x=>x.p50),tr);
+  node("td",percent(d),tr).className=d<0?"up":"down";
+  node("td",pair(s.cpu,x=>x.p95),tr);
+  node("td",pair(s.cpu,x=>x.evaluations),tr);
+  node("td",s.changed+" / "+s.tested,tr);
+ }
+}
+$("subset").onchange=cpuTable;
+const rates=Object.keys(data.clocks);
+if(rates.length){
+ for(const hz of rates) node("option",hz+" Hz",$("hz")).value=hz;
+ $("hz").onchange=()=>{
+  const parts=data.clocks[$("hz").value]; $("clockRows").replaceChildren();
+  for(const name of ["all",...data.scenes.map(s=>s.name)]){
+   const row=sceneRow($("clockRows"),name);
+   for(const getter of [x=>x.callback.n,x=>x.interval.p95,x=>x.callback.p95,x=>x.long,x=>x.late,x=>x.divided])
+    node("td",pair(parts,o=>getter(o[name])),row);
+  }
+ };
+ $("hz").onchange();
+}else $("clocks").hidden=$("liveLink").hidden=true;
+if(data.movies.every(Boolean)){
+ data.movies.forEach((m,i)=>{
+  const figure=node("figure","",$("videoPair"));
+  const caption=node("figcaption",(i?"改造后":"改造前")+" · "+m.frames+" 帧 · "+m.affected+" 帧异常",figure);
+  const video=node("video","",figure); video.controls=true; video.playsInline=true; video.preload="metadata";
+  video.src=(i?"after/":"before/")+m.file;
+  const link=node("a","打开视频 ↗",caption); link.href=video.src;
+  node("p","两次位移在 "+m.events_s.join(" 秒和 ")+" 秒。最长采样间隔 "+num(m.longest_gap_ms)+" ms。",figure);
+ });
+}else $("movies").hidden=$("movieLink").hidden=true;
+cpuTable(); choose("ActionInSweep",34);
+</script>
+</body>
+</html>

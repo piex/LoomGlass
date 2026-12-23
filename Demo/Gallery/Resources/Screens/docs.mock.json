@@ -1,0 +1,24 @@
+{
+  "width": 1440,
+  "height": 920,
+  "scenarios": {
+    "light": {
+      "theme": "light",
+      "width": 1440,
+      "height": 920,
+      "state": {
+        "isDarkTheme": false,
+        "activeSlug": "introduction"
+      }
+    },
+    "dark": {
+      "theme": "dark",
+      "width": 1440,
+      "height": 920,
+      "state": {
+        "isDarkTheme": true,
+        "activeSlug": "introduction"
+      }
+    }
+  }
+}

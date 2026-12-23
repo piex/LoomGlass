@@ -1,0 +1,391 @@
+// Same public surface as the app module. These controls use Loom's glass,
+// shapes and native text fields, without the custom Metal or motion driver.
+import glassBinding
+import "glass:parts"
+
+component GlassButton(id,label,size = "lg",color = "",ink = "",symbol = "",iconPosition = "end",
+                      width = 0,disabled = false) {
+    let h = size == "sm" ? 32 : (size == "md" ? 40 : (size == "xl" ? 64 : 48))
+    let w = width > 0 ? max(h,width) : (label == "" ? h : nil)
+    let icon = h == 32 ? 14 : (h == 40 ? 16 : (h == 64 ? 20 : 18))
+    GlassContext(id: id) {
+        slot render(panel,dark,reduced) {
+            ZStack {
+                ZStack { slot backdrop { } }.cornerRadius(h/2).clip().hitThrough(true)
+                HStack(spacing: 8) {
+                    if symbol != "" && iconPosition == "start" { Image(symbol).frame(width: icon,height: icon) }
+                    if label != "" { Text(label).font(h == 64 ? .buttonXL : .dialogButton).lineLimit(1) }
+                    if symbol != "" && iconPosition != "start" { Image(symbol).frame(width: icon,height: icon) }
+                }.padding(h: w == nil ? h/2 : 0)
+                .color(ink != "" ? ink : (color == "" ? .text : "#ffffff"))
+            }.frame(width: w,height: h).cornerRadius(h/2)
+            .glass(look: "baked",radius: 999,tint: color == "" ? nil : color,interactive: !reduced,border: true)
+            .hostData(["glass":"button","id":id]).id(id).cursor("pointingHand")
+            .onTap { emit("glassPressed",id) }.accessibility(label == "" ? symbol : label,role: "button")
+            .disabled(disabled).opacity(disabled ? 0.45 : 1)
+        }
+    }
+}
+
+component GlassActionButton(id,label,phase,pending = "Working",success = "Done",color = "#0a6cff",
+                            ink = "#ffffff",symbol = "arrow.right",disabled = false) {
+    let mode = phase == "pending" || phase == 1 ? 1 : (phase == "success" || phase == 2 ? 2 : 0)
+    let caption = mode == 1 ? pending : (mode == 2 ? success : label)
+    let blocked = disabled || mode != 0
+    GlassContext(id: id) {
+        slot render(panel,dark,reduced) {
+            HStack(spacing: 14) {
+                Text(caption).font(.dialogButton).lineLimit(1)
+                if mode == 1 && !reduced { Spinner().frame(width: 16,height: 16) }
+                else if mode != 0 || symbol != "" {
+                    Image(mode == 2 ? "checkmark" : (mode == 1 ? "ellipsis" : symbol)).frame(width: 16,height: 16)
+                }
+            }.padding(h: 24).frame(height: 48).color(ink)
+            .glass(look: "baked",radius: 999,tint: color,interactive: !reduced && !blocked)
+            .hostData(["glass":"action","id":id]).id(id).cursor(blocked ? "arrow" : "pointingHand")
+            .onTap { if !blocked { emit("glassPressed",id) } }.accessibility(caption,role: "button")
+            .disabled(blocked).opacity(disabled ? 0.45 : 1)
+        }
+    }
+}
+
+component GlassSwitch(id,isOn,label = "",description = "",color = "#3291ff",disabled = false) {
+    HStack(controlValue: isOn,spacing: 12) {
+        ZStack {
+            Rect().fill(isOn ? color : .track).frame(width: 52,height: 28).cornerRadius(14)
+            Circle().fill("#ffffff").frame(width: 24,height: 24).shadow(2).offset(x: isOn ? 12 : -12)
+        }.frame(width: 52,height: 28)
+        if label != "" { GlassCaption(label: label,description: description) }
+    }.hostData(["glass":"toggle","id":id]).id(id).cursor("pointingHand")
+    .onTap { glassBinding.change(id,!isOn) }
+    .onDrag { if ended && abs(dx) > 6 && (dx > 0) != isOn { glassBinding.change(id,dx > 0) } }
+    .onChange { emit("glassChanged",id,newValue) }
+    .accessibility(label == "" ? id : label,role: "switch",value: isOn)
+    .disabled(disabled).opacity(disabled ? 0.45 : 1)
+}
+
+component GlassCheckbox(id,checked,label = "",circle = false,color = "#3291ff",disabled = false) {
+    HStack(controlValue: checked,spacing: 12) {
+        ZStack {
+            Rect().fill(checked ? color : .card).frame(width: 22,height: 22).cornerRadius(circle ? 11 : 6)
+                .border(checked ? color : .borderStrong,1)
+            if checked { Image("checkmark").frame(width: 14,height: 14).color("#ffffff") }
+        }.frame(width: 22,height: 22)
+        if label != "" { GlassCaption(label: label) }
+    }.hostData(["glass":"checkbox","id":id]).id(id).cursor("pointingHand")
+    .onTap { glassBinding.change(id,!checked) }.onChange { emit("glassChanged",id,newValue) }
+    .accessibility(label == "" ? id : label,role: "checkBox",value: checked)
+    .disabled(disabled).opacity(disabled ? 0.45 : 1)
+}
+
+component GlassSlider(id,value,label = "",width = 260,minimum = 0,maximum = 100,step = 1,
+                      color = "#3291ff",disabled = false) {
+    let w = max(96,width)
+    let blocked = disabled || maximum <= minimum
+    let increment = step > 0 ? step : max(0,maximum-minimum)/100
+    VStack(controlValue: value,spacing: 6) {
+        if label != "" {
+            HStack {
+                Text(label).font(.controlLabel).color(.text)
+                Spacer()
+                Text(str(value)).font(.sliderFigure).color(.surfaceNote)
+            }.frame(width: w,height: 20)
+        }
+        Slider(value,min: minimum,max: max(minimum,maximum),step: increment)
+            .frame(width: w,height: 34).tint(color).disabled(blocked)
+            .onChange {
+                let next = sliderValue(newValue,minimum,maximum,step)
+                if !blocked && next != value { glassBinding.change(id,next) }
+            }
+            .accessibility(label == "" ? id : label,role: "slider",value: str(value)).id(id+".track")
+    }.frame(width: w).hostData(["glass":"slider","id":id]).id(id)
+    .accessibilityAction(["Decrease","Increase"]) {
+        let next = sliderValue(value+(action == 0 ? -increment : increment),minimum,maximum,step)
+        if !blocked && next != value { glassBinding.change(id,next) }
+    }
+    .onChange { emit("glassChanged",id,newValue) }.disabled(blocked).opacity(blocked ? 0.45 : 1)
+}
+
+component GlassCard(id,width,height,radius = 24,color = "",tint = 0.2,interactive = false) {
+    let w = max(1,width)
+    let h = max(1,height)
+    let r = clamp(radius,0,min(w,h)/2)
+    ZStack {
+        // The glass layer extends past the frame to draw its shadow. Clip
+        // the card's own content separately, including any custom backdrop.
+        ZStack {
+            slot backdrop { }
+            if color != "" { Rect().fill(color).opacity(clamp(tint,0,1)).fillWidth().fillHeight() }
+            content
+        }.frame(width: w,height: h).cornerRadius(r).clip()
+        if interactive {
+            Rect().fill("#00000001").frame(width: w,height: h).cornerRadius(r).cursor("pointingHand").id(id+".face")
+                .onTap { glassBinding.activateCard(id,x,y) }
+                .onDrag {
+                    if ended && x+dx >= 0 && x+dx <= w && y+dy >= 0 && y+dy <= h {
+                        glassBinding.activateCard(id,x+dx,y+dy)
+                    }
+                }
+        }
+    }.frame(width: w,height: h).cornerRadius(r).glass(look: "baked",radius: min(r,64),border: true)
+    .id(id).hostData(["glass":"card","id":id,"interactive":interactive])
+}
+
+component GlassBadge(id,label,color = "#0a6cff",ink = "#ffffff",width = 0,tint = 0.85,
+                     moving = false,background = "") {
+    ZStack {
+        Rect().fill(color).opacity(clamp(tint,0,1)).fillWidth().fillHeight()
+        Text(label).font(.badgeText).color(ink).lineLimit(1).padding(h: 10)
+    }.frame(width: width > 0 ? max(24,width) : nil,height: 24).cornerRadius(12)
+    .background(background == "" ? .card : background).clip().id(id)
+    .hostData(["glass":"badge","id":id]).accessibility(label,role: "text")
+}
+
+component GlassTabs(id,items,selection,width = 320,disabled = false,symbols = []) {
+    GlassSegmentRow(id: id,items: items,selection: selection,width: width,disabled: disabled,
+                    symbols: symbols,group: false)
+}
+
+component GlassButtonGroup(id,items,selection = -1,width = 256,disabled = false,symbols = []) {
+    GlassSegmentRow(id: id,items: items,selection: selection,width: width,disabled: disabled,
+                    symbols: symbols,group: true)
+}
+
+component GlassSearch(id,text,placeholder = "Search",width = 320,disabled = false,clearable = true) {
+    GlassEditor(id: id,text: text,placeholder: placeholder,width: width,symbol: "",disabled: disabled,
+                search: true,clearable: clearable)
+}
+
+component GlassInput(id,text,placeholder = "",width = 280,symbol = "",disabled = false,clearable = false) {
+    GlassEditor(id: id,text: text,placeholder: placeholder,width: width,symbol: symbol,disabled: disabled,
+                search: false,clearable: clearable)
+}
+
+component GlassSlideToConfirm(id,confirmed,label = "Slide to confirm",success = "Confirmed",
+                              width = 320,color = "#0a6cff",disabled = false) {
+    let w = max(144,width)
+    let blocked = disabled || confirmed
+    GlassSlideTrack(id: id,confirmed: confirmed,width: w) {
+        slot track(p) {
+            Rect().fill(color).opacity(confirmed ? 1 : 0.14).frame(width: w,height: 64).cornerRadius(32)
+            Text(confirmed ? success : label).font(.confirmLabel).textAlign(.center).color(confirmed ? "#ffffff" : .text)
+                .lineLimit(1).frame(width: w-86).offset(x: confirmed ? -20 : 24)
+            ZStack {
+                Circle().fill(confirmed ? "#ffffff" : color).frame(width: 52,height: 52)
+                Image(confirmed ? "checkmark" : "arrow.right").frame(width: 22,height: 22)
+                    .color(confirmed ? color : "#ffffff")
+            }.offset(x: (w-64)*(p-0.5))
+        }
+    }.hostData(["glass":"slide","id":id]).id(id).cursor("openHand")
+    .onTap { }.onChange { emit("glassChanged",id,newValue) }
+    .accessibilityAction(label) { if !blocked { glassBinding.change(id,true) } }
+    .accessibility(confirmed ? success : label,role: "slider",value: confirmed ? "100" : "0")
+    .disabled(blocked).opacity(disabled ? 0.45 : 1)
+}
+
+component GlassAccordion(id,title,expanded,width = 340,height = 96,disabled = false) {
+    let w = max(96,width)
+    VStack(controlValue: expanded,spacing: 0) {
+        HStack(spacing: 10) {
+            Text(title).font(.tileFAQ,weight: .semibold).color(.text).lineLimit(1)
+            Spacer()
+            Image("chevron.down").frame(width: 14,height: 14).color(.secondary).rotation(expanded ? 180 : 0)
+        }.padding(h: 22).frame(width: w,height: 46).cursor("pointingHand")
+        .onTap { glassBinding.change(id,!expanded) }.id(id+".header").disabled(disabled)
+        .accessibility(title,role: "button",value: expanded)
+        if expanded { ZStack(alignment: .topLeading) { content }.frame(width: w-44,height: max(1,height)).clip() }
+    }.frame(width: w).glass(look: "baked",radius: 22,border: true)
+    .hostData(["glass":"accordion","id":id]).id(id)
+    .onChange { emit("glassChanged",id,newValue) }.disabled(disabled).opacity(disabled ? 0.45 : 1)
+}
+
+component GlassSelect(id,items,selection,width = 220,placeholder = "Choose",disabled = false,
+                      symbols = [],placement = "auto") {
+    GlassAnchor(id: id,kind: "select",label: placeholder,items: items,selection: selection,
+        width: width,panelWidth: width,panelHeight: 0,symbol: "",symbols: symbols,
+        destructive: -1,disabled: disabled,placement: placement,presented: nil)
+}
+
+component GlassMenu(id,items,label = "",symbol = "ellipsis",width = 48,panelWidth = 204,
+                    symbols = [],destructive = -1,disabled = false,placement = "auto") {
+    GlassAnchor(id: id,kind: "menu",label: label,items: items,selection: -1,
+        width: width,panelWidth: panelWidth,panelHeight: 0,symbol: symbol,symbols: symbols,
+        destructive: destructive,disabled: disabled,placement: placement,presented: nil)
+}
+
+component GlassDropdownMenu(id,label,items,width = 156,panelWidth = 216,symbol = "",symbols = [],
+                            destructive = -1,disabled = false,placement = "auto") {
+    GlassAnchor(id: id,kind: "dropdown",label: label,items: items,selection: -1,
+        width: width,panelWidth: panelWidth,panelHeight: 0,symbol: symbol,symbols: symbols,
+        destructive: destructive,disabled: disabled,placement: placement,presented: nil)
+}
+
+component GlassPopover(id,label,width = 136,panelWidth = 264,panelHeight = 152,
+                       symbol = "",disabled = false,placement = "auto",presented = nil) {
+    GlassAnchor(id: id,kind: "popover",label: label,items: [],selection: presented,
+        width: width,panelWidth: panelWidth,panelHeight: panelHeight,symbol: symbol,symbols: [],
+        destructive: -1,disabled: disabled,placement: placement,presented: presented) { content }
+}
+
+component GlassDialog(id,presented,title,message = "",confirm = "OK",cancel = "Cancel",
+                      destructive = false,width = 340,messageLines = 2,dismissOnBackdrop = true) {
+    let w = max(224,width)
+    ZStack(controlValue: presented) {
+        if presented {
+            Rect().fill(.overlay).fillWidth().fillHeight()
+                .onTap {
+                    if dismissOnBackdrop {
+                        glassBinding.change(id,false)
+                        emit("glassCancelled",id)
+                    }
+                }.id(id+".backdrop").accessibility(role: "none")
+            VStack(spacing: 12,alignment: .leading) {
+                Text(title).font(.surfaceLabel).color(.text).lineLimit(2)
+                if message != "" {
+                    Text(message).font(.dialogBody).color(.surfaceNote).lineLimit(clamp(round(messageLines),1,8))
+                }
+                HStack(spacing: 10) {
+                    Text(cancel).font(.dialogButton).color(.text).textAlign(.center).frame(width: (w-50)/2,height: 44)
+                        .background(.rail).cornerRadius(22).cursor("pointingHand")
+                        .onTap { glassBinding.change(id,false); emit("glassCancelled",id) }
+                        .id(id+".cancel").accessibility(cancel,role: "button")
+                    Text(confirm).font(.dialogButton).color("#ffffff").textAlign(.center).frame(width: (w-50)/2,height: 44)
+                        .background(destructive ? "#d93a36" : .accent).cornerRadius(22).cursor("pointingHand")
+                        .onTap { glassBinding.change(id,false); emit("glassConfirmed",id) }
+                        .id(id+".confirm").accessibility(confirm,role: "button")
+                }.margin(top: 8)
+            }.padding(20).frame(width: w).background(.card).cornerRadius(28).shadow(12)
+            .onTap { }.pressOpacity(1).id(id+".panel").accessibility(title,role: "groupWithChildren")
+        }
+    }.fillWidth().fillHeight().aboveNatives(presented).zIndex(presented ? 100 : 0)
+    .hostData(["glass":"dialog","id":id,"presented":presented])
+    .onChange { emit("glassChanged",id,newValue) }.id(id).hitThrough(!presented)
+}
+
+component GlassToast(id,presented,message,duration = 3,width = 304,symbol = "",action = "") {
+    let w = max(128,width)
+    ZStack(controlValue: presented) {
+        if presented {
+            HStack(spacing: 10) {
+                if symbol != "" { Image(symbol).frame(width: 18,height: 18).color(.text) }
+                Text(message).font(.fieldLabel).lineLimit(2).color(.text).grow(1)
+                if action != "" {
+                    Text(action).font(.toastAction).color(.accent).lineLimit(1).cursor("pointingHand")
+                        .onTap { glassBinding.change(id,false); emit("glassToastAction",id) }
+                        .id(id+".action").accessibility(action,role: "button")
+                }
+                Image("xmark").frame(width: 14,height: 14).color(.secondary).cursor("pointingHand")
+                    .onTap { glassBinding.change(id,false) }.id(id+".close").accessibility("Dismiss",role: "button")
+            }.padding(h: 18).frame(width: w,height: 56).background(.card).cornerRadius(28)
+            .glass(look: "baked",radius: 28,border: true).shadow(8).id(id+".body")
+        }
+    }.frame(width: w,height: 56).aboveNatives(presented).zIndex(presented ? 50 : 0)
+    .hostData(["glass":"toast","id":id,"presented":presented,"duration":duration])
+    .onDrag { if ended && (abs(dx) >= w*0.32 || abs(dy) >= 36) { glassBinding.change(id,false) } }
+    .onChange { emit("glassChanged",id,newValue) }.id(id).hitThrough(!presented)
+}
+
+// Keep the content mounted across trigger changes. The app-only sweep
+// captures the page in a custom shader, unavailable at these trust levels.
+component GlassSweep(id,trigger,anchor = "",direction = "center",
+                     colors = ["#0b3fb8","#0a6cff","#5aa9ff","#d6e9ff"]) {
+    ZStack { content }.fillWidth().fillHeight().background(.stage).clip().id(id)
+        .hostData(["glass":"sweep","id":id])
+}
+
+component GlassDateReel(id,date,width = 282,minYear = 1900,maxYear = 2100,showsTime = false,disabled = false) {
+    let first = clamp(round(minYear),1,9999)
+    let last = clamp(round(maxYear),first,9999)
+    let year = clamp(round(date[0] ?? first),first,last)
+    let month = clamp(round(date[1] ?? 1),1,12)
+    let days = monthDays(year,month)
+    let day = clamp(round(date[2] ?? 1),1,days)
+    let hour = clamp(round(date[3] ?? 0),0,23)
+    let minute = clamp(round(date[4] ?? 0),0,59)
+    let current = showsTime ? [year,month,day,hour,minute] : [year,month,day]
+    let w = max(showsTime ? 310 : 212,width)
+    let col = floor((w-108)/(showsTime ? 4 : 2))
+    ZStack(controlValue: date) {
+        Rect().frame(width: w,height: 42).fill(.rail).cornerRadius(21)
+        HStack(spacing: 0) {
+            GlassWheel(id: id,name: "year",label: "Year",column: 0,date: current,first: first,
+                       n: last-first+1,width: 86,disabled: disabled)
+            GlassWheel(id: id,name: "month",label: "Month",column: 1,date: current,first: 1,
+                       n: 12,width: col,disabled: disabled)
+            GlassWheel(id: id,name: "day",label: "Day",column: 2,date: current,first: 1,
+                       n: days,width: col,disabled: disabled)
+            if showsTime {
+                GlassWheel(id: id,name: "hour",label: "Hour",column: 3,date: current,first: 0,
+                           n: 24,width: col,disabled: disabled)
+                GlassWheel(id: id,name: "minute",label: "Minute",column: 4,date: current,first: 0,
+                           n: 60,width: col,disabled: disabled)
+            }
+        }
+    }.frame(width: w,height: 242).id(id).disabled(disabled).opacity(disabled ? 0.45 : 1)
+    .hostData(["glass":"reel","id":id]).onChange { emit("glassChanged",id,newValue) }
+}
+
+component GlassCarousel(id,items,selection,width = 380,height = 220,vertical = false,disabled = false) {
+    let w = max(100,width)
+    let h = max(100,height)
+    let choices = slice(items,0,100)
+    let n = count(choices)
+    let blocked = disabled || n < 2
+    let along = vertical ? h : w
+    let size = floor(along*0.72)
+    let pitch = size+16
+    let index = clamp(round(selection),0,max(0,n-1))
+    VStack(controlValue: selection,spacing: 12) {
+        ZStack {
+            for item,i in slice(choices,0,100) key i {
+                if abs(i-index) <= 1 {
+                    let delta = (i-index)*pitch
+                    ZStack {
+                        slot slide(item,i) { Text(str(item)).font(.tileTitle).color(.text) }
+                    }.frame(width: vertical ? w : size,height: vertical ? size : h)
+                    .cornerRadius(24).clip().scale(i == index ? 1 : 0.9).opacity(i == index ? 1 : 0.5)
+                    .offset(x: vertical ? 0 : delta,y: vertical ? delta : 0).id(id+".slide."+str(i))
+                }
+            }
+        }.frame(width: w,height: h).clip().id(id+".track")
+        .onTap {
+            let at = vertical ? y : x
+            let next = clamp(index+round((at-along/2)/pitch),0,n-1)
+            if index != next { glassBinding.change(id,next) }
+        }
+        .onDrag {
+            let delta = vertical ? dy : dx
+            let next = clamp(index-round(delta/pitch),0,n-1)
+            if ended && next != index { glassBinding.change(id,next) }
+        }
+        .onScroll {
+            let delta = vertical || abs(dy) > abs(dx) ? dy : dx
+            if delta != 0 && !momentum {
+                throttle(id,0.18) { glassBinding.change(id,clamp(index+(delta < 0 ? 1 : -1),0,n-1)) }
+            }
+        }
+        .pressOpacity(1).cursor(blocked ? "arrow" : "openHand").disabled(blocked)
+        if n > 1 {
+            let visible = min(n,max(2,floor((w-40)/22)))
+            let first = clamp(index-floor(visible/2),0,max(0,n-visible))
+            HStack(spacing: 0) {
+                for j in slice(range(visible),0,100) key j {
+                    let i = first+j
+                    ZStack {
+                        Rect().fill(i == index ? .text : .rivet).frame(width: i == index ? 18 : 7,height: 7)
+                            .cornerRadius(3.5)
+                    }.frame(width: i == index ? 34 : 22,height: 32)
+                    .onTap { glassBinding.change(id,i) }.cursor("pointingHand")
+                    .id(id+".dot."+str(i)).disabled(disabled)
+                    .accessibility(str(i+1),role: "button",selected: index == i)
+                }
+            }.padding(h: 10).frame(height: 36).glass(look: "baked",radius: 18,border: true)
+        }
+    }.frame(width: w,height: h+(n > 1 ? 48 : 0))
+    .hostData(["glass":"carousel","id":id])
+    .accessibilityAction(["Previous","Next"]) {
+        let next = clamp(index+(action == 0 ? -1 : 1),0,n-1)
+        if !blocked && next != index { glassBinding.change(id,next) }
+    }
+    .onChange { emit("glassChanged",id,newValue) }.id(id).disabled(disabled).opacity(disabled ? 0.45 : 1)
+}

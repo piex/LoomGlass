@@ -1,0 +1,134 @@
+import lg
+
+func unitEase(t) {
+    let p = clamp(t,0.0,1.0)
+    return p*p*(3.0-2.0*p)
+}
+
+// Interrupt a CSS transition at the value already on screen. Reversals
+// take only the fraction of the original duration still to travel.
+let glassTransitionRest = [0.0,0.0,0.0,0.15]
+func glassTransition(frame,target,dt,reduced,seconds) =
+    glassTimedTransition(frame,target,dt,reduced,seconds,false)
+func glassTimedTransition(frame,target,dt,reduced,seconds,widthCurve) {
+    let start = frame[2] == target ? frame[1] : frame[0]
+    let age = (frame[2] == target ? frame[3] : 0)+dt
+    let duration = seconds*abs(target-start)
+    let t = duration > 0 ? min(1.0,age/duration) : 1.0
+    let value = reduced || age >= duration ? target : start+(target-start)*(widthCurve ? lg.actionWidthEase(t) : lg.standardEase(t))
+    return [value,start,target,age]
+}
+
+
+// A class changed by a spring becomes visible at the end of this frame.
+// First sample the old CSS transition at that instant. When it reverses,
+// the new transition begins there with zero elapsed time.
+func glassFrameTransition(frame,target,dt,reduced,seconds) {
+    let next = glassTransition(frame,reduced ? target : frame[2],dt,reduced,seconds)
+    return frame[2] == target || reduced ? next : [next[0],next[0],target,0.0]
+}
+
+// Shared response of a glass host in the reference engine. Time is in seconds.
+// The state owner can drop a host from its frame loop as soon as it settles.
+func glassSpring(x,v,target,omega,zeta,dt,reduced) =
+    reduced ? [target,0.0] : lg.spring(x,v,target,omega,zeta,dt)
+
+// All GlassLayer hosts use the same two-axis hover and press response.
+func glassPressStep(x,v,target,dt,reduced) = glassSpring(x,v,target,16,0.6,dt,reduced)
+// The reference uses a faster attack and a critically damped light release.
+func glassPointerLightStep(x,v,target,dt,reduced) =
+    glassSpring(x,v,target,target > 0 ? 26.179939 : 14.959965,target > 0 ? 0.8 : 1,dt,reduced)
+// A cap can stay illuminated after pressure has been released. Skip idle
+// controls without allocating a new frame or keeping the display link awake.
+func glassControlStep(pressure,pv,pressed,glow,gv,lit,dt,reduced) {
+    let lightTarget = lit ? 1.0 : 0.0
+    let idle = pressure == pressed && pv == 0 && glow == lightTarget && gv == 0
+    return idle ? nil : [glassPressStep(pressure,pv,pressed,dt,reduced),
+        glassPointerLightStep(glow,gv,lightTarget,dt,reduced)]
+}
+func glassHoverXStep(x,v,target,dt,reduced) = glassSpring(x,v,target,17,0.42,dt,reduced)
+func glassHoverYStep(x,v,target,dt,reduced) = glassSpring(x,v,target,12,0.34,dt,reduced)
+let unlitGlass = ["on": false,"glow": 0,"velocity": 0,"level": 0,"hold": 0,"small": 0,
+    "spread": 0,"spreadV": 0,"shine": 0,"shineV": 0,"x": 0,"y": 0]
+func glassFlash(t,x,y,w,h) {
+    let k = clamp((w/h - 2.0)/0.4,0,1)
+    return glassFlashAt(t,x,y,1,1-k*k*(3-2*k))
+}
+func glassFlashAt(t,x,y,amount,small) = glassStartLight(t,x,y,amount,small,0.2,3.0)
+func glassStartLight(t,x,y,amount,small,hold,stack) {
+    return ["on": true,"glow": t.glow,"velocity": t.velocity,
+        "level": min(stack,amount+max(0,t.glow)),"hold": hold,"small": small,
+        "spread": t.glow < 0.08 ? 0 : t.spread,"spreadV": t.glow < 0.08 ? 0 : t.spreadV,
+        "shine": t.shine,"shineV": t.shineV,"x": x,"y": y]
+}
+
+func glassLightStep(t,held,dt,reduced) =
+    glassAdvanceLight(t,held,held || t.hold > 0,5.5,dt,reduced)
+
+// GLOW can release while the pointer's independent white light is held.
+// Opening surfaces also have a faster falloff than a resting control.
+func glassAdvanceLight(t,held,lit,fade,dt,reduced) {
+    let glow = glassSpring(t.glow,t.velocity,lit && !reduced ? t.level : 0,lit ? 60-36*t.small : fade,1,dt,reduced)
+    let spread = glassSpring(t.spread,t.spreadV,lit || glow[0] > 0.004 ? 1 : 0,5,1,dt,reduced)
+    let shine = glassPointerLightStep(t.shine,t.shineV,held && !reduced ? 1 : 0,dt,reduced)
+    return ["on": glow[0] > 0.004 || shine[0] > 0.001 || lit,"glow": glow[0],"velocity": glow[1],
+        "level": t.level,"hold": max(0,t.hold-dt),"small": t.small,"spread": spread[0],"spreadV": spread[1],
+        "shine": shine[0],"shineV": shine[1],"x": t.x,"y": t.y]
+}
+
+func glassContainsPointer(x,y,dx,dy,tx,ty,w,h) =
+    abs(x+dx-tx) <= w*0.5 && abs(y+dy-ty) <= h*0.5
+
+// Large buttons begin moving at the edge. Small controls follow from the press point.
+func pullDistance(delta, origin, length, size) = size <= 72 ? delta :
+    origin + delta - clamp(origin + delta, -length * 0.5, length * 0.5)
+func pullTarget(delta, origin, length, size) = lg.rubberBand(pullDistance(delta, origin, length, size),
+    size <= 72 ? 4.0 + 0.15 * size : min(10.0, 3.0 + 0.04 * size), 0.55)
+func stepPullAxis(value, speed, target, held, size, dt, reduced) = reduced ? [0.0, 0.0] :
+    glassSpring(value, speed, held ? target : 0.0, held ? 6.283185 / (0.18 + 0.0005 * size) : 12.56637, held ? 1.0 : 0.58, dt, reduced)
+// A stationary pointer also pulls when the page moves under the glass.
+// Scroll has the opposite sign to the host's displacement in the viewport.
+func glassScrollStart(y,enabled) = ["origin": y,"last": y,"drift": 0.0,"enabled": enabled]
+func glassScrollDelta(s,y) = s.enabled ? y-s.origin : 0
+func glassScrollStep(s,y,held,dt,reduced) {
+    let speed = (s.last-y)/max(0.000001,dt)
+    let follow = s.drift+(speed-s.drift)*min(1,12*dt)
+    let coast = abs(s.drift) < 1 ? 0 : s.drift*pow(2.718281828,-10*dt)
+    let drift = !s.enabled || reduced ? 0 : (held ? follow : coast)
+    return ["origin": s.origin,"last": y,"drift": drift,"enabled": s.enabled]
+}
+func pullStretch(value, speed, length, size, drift) = min(size <= 72 ? 0.20 : 0.12, 0.5 * abs(value) / length + 0.00007 * abs(speed) + 0.00005 * abs(drift))
+// The reference removes the translation once both axes are within 0.01 px.
+// Keep integrating the spring so the remaining stretch still settles naturally.
+func pullAxes(x, y, stretchX, stretchY) = [max(abs(x), abs(y)) > 0.01 ? x : 0.0, max(abs(x), abs(y)) > 0.01 ? y : 0.0, (1.0 + stretchX) / sqrt(1.0 + stretchY), (1.0 + stretchY) / sqrt(1.0 + stretchX)]
+func pullPose(x, y, vx, vy, w, h, driftY) =
+    pullAxes(x, y, pullStretch(x, vx, w, max(w,h),0), pullStretch(y, vy, h, max(w,h),driftY))
+
+
+// Each host retains its own spring even while another host captures the pointer.
+// Regrabbing starts a new drag relative to the press without losing momentum.
+let restingPull = ["on": false,"x": 0.0,"y": 0.0,"vx": 0.0,"vy": 0.0,
+    "grabX": 0,"grabY": 0,"scroll": glassScrollStart(0,false)]
+// Loom reports the grab in the transformed host's local coordinates, but
+// drag deltas are in window points. Convert the grab to the unpulled center
+// once, before integrating the next frame. Keep the flash in local space.
+func startGlassPull(p,scrollY,follow,x,y,pose) = ["on": true,"x": p.x,"y": p.y,"vx": p.vx,"vy": p.vy,
+    "grabX": x*pose.scaleX+pose.pull[0],"grabY": y*pose.scaleY+pose.pull[1],
+    "scroll": glassScrollStart(scrollY,follow)]
+func glassPullInside(p,dx,dy,scrollY,w,h) =
+    glassContainsPointer(p.grabX,p.grabY,dx,dy+glassScrollDelta(p.scroll,scrollY),p.x,p.y,w,h)
+
+func stepGlassPull(p,held,delta,width,height,scrollY,dt,reduced) {
+    // The engine uses integer offsetWidth and offsetHeight for the edge.
+    let w = max(1,round(width))
+    let h = max(1,round(height))
+    let size = max(w,h)
+    let scroll = p.scroll.enabled ? glassScrollStep(p.scroll,scrollY,held,dt,reduced) : p.scroll
+    let tx = held ? pullTarget(delta[0],p.grabX,w,size) : 0
+    let ty = held ? pullTarget(delta[1]+glassScrollDelta(scroll,scrollY),p.grabY,h,size) : 0
+    let x = stepPullAxis(p.x,p.vx,tx,held,size,dt,reduced)
+    let y = stepPullAxis(p.y,p.vy,ty,held,size,dt,reduced)
+    let settled = !held && x[0] == 0 && x[1] == 0 && y[0] == 0 && y[1] == 0 && scroll.drift == 0
+    return settled ? restingPull : ["on": true,"x": x[0],"y": y[0],"vx": x[1],"vy": y[1],"grabX": p.grabX,"grabY": p.grabY,"scroll": scroll]
+}
+func glassPullPose(p,w,h) = p.on ? pullPose(p.x,p.y,p.vx,p.vy,max(1,round(w)),max(1,round(h)),p.scroll.drift) : [0,0,1,1]

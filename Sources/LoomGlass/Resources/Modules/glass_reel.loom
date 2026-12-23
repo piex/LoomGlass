@@ -1,0 +1,46 @@
+import lg
+
+// GlassDateReel uses fractional row coordinates. Only labels and committed
+// values wrap. Preserve the winding of a wheel in flight.
+func reelsWrap(i) = i != 2 && i != 5
+func wrapEntry(value,n) = ((value % n) + n) % n
+func reelNearest(value) = floor(value+0.5)
+func reelDestination(i,target,wanted,n) {
+    let delta = wrapEntry(wanted-target,n)
+    return reelsWrap(i) ? reelNearest(target+(delta > n*0.5 ? delta-n : delta)) : wanted
+}
+func reelReleaseSpeed(samples,t) {
+    let recent = filter(samples, sample => t-sample[0] < 0.06)
+    let last = count(recent)-1
+    let span = last > 0 ? recent[last][0]-recent[0][0] : 0
+    return span > 0.004 ? (recent[0][1]-recent[last][1])/(42*span) : 0
+}
+func reelThrow(i,position,speed,n) {
+    let edge = !reelsWrap(i) && (position < 0 || position > n-1)
+    let flick = !edge && abs(speed) > 0.5
+    let aim = reelNearest(position+(flick ? speed/3 : 0))
+    let target = reelsWrap(i) ? aim : clamp(aim,0,n-1)
+    let rate = abs(target-position) > 0.001 ? speed/(target-position) : 0
+    return ["target": target,"rate": rate,"mode": flick && rate > 1 && rate < 8 ? "glide" : "snap"]
+}
+
+// Integration is shared by all six columns. The exponentially decaying
+// glide hands its instantaneous velocity to the spring when caught.
+func glideReel(target,left,rate) =
+    abs(left) < 0.002 ? [target,0.0] : [target-left,rate*left]
+func stepReel(mode,position,velocity,target,rate,dt,reduced) {
+    let omega = mode == "wheel" ? 52.5 : (mode == "set" ? 12.75 : 17.5)
+    return reduced ? [target,0.0] : (mode == "glide" ?
+        glideReel(target,(target-position)*pow(2.718281828,-rate*dt),rate) :
+        lg.spring(position,velocity,target,omega,mode == "wheel" ? 1.18 : 1.04,dt))
+}
+
+component GlassReelRow(label,delta,radius,dark,selected) {
+    let scale = lg.drumScale(delta)
+    let heightScale = scale*max(0,cos(delta*0.3490658504))
+    let ink = selected ? (dark ? "#ffffff" : "#171717") : (dark ? "#a1a1a1" : "#737373")
+    Text(label).font(.reelRow,weight: selected ? .medium : .regular)
+        .hostData(selected ? "lg.selected" : "lg.row").color(ink).scale(x: scale,y: heightScale)
+        .opacity(selected ? 1 : lg.drumOpacity(delta))
+        .offset(x: 1,y: lg.drumY(delta,radius))
+}

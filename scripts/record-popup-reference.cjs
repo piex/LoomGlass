@@ -1,0 +1,70 @@
+const {spawn} = require('node:child_process')
+const {once} = require('node:events')
+const fs = require('node:fs')
+
+// Same absolute event times as record-popup.swift, including the time the
+// mouse is held. Do not wait for a CSS animation to finish before continuing.
+module.exports = async function recordPopup(page, mode, title, base) {
+  const pop = mode.startsWith('popover')
+  const key = mode.includes('-key')
+  const trigger = page.locator('[data-glass-host]').first()
+  await trigger.waitFor({timeout:4000})
+  await page.evaluate(() => document.fonts.ready)
+  await page.mouse.move(60,60)
+  await page.waitForTimeout(600)
+  const box = await trigger.boundingBox()
+  const capture = spawn('.build/record-window',[title,base+'.mp4',key?'3.5':'5.6'])
+  capture.stderr.pipe(process.stderr)
+  const done = once(capture,'exit')
+  const ready = await Promise.race([once(capture.stdout,'data'),done])
+  if(!String(ready[0]).includes('READY')) throw Error(String(ready[0]))
+  const start = performance.now(), log = []
+  const until = ms => page.waitForTimeout(Math.max(0, start + ms - performance.now()))
+  const save = name => log.push({name, ms:performance.now()-start})
+  async function tap(element, at, release) {
+    const r = await element.boundingBox({timeout:700})
+    if(!r) throw Error(mode+' has no target at '+at)
+    await until(at)
+    await page.mouse.move(r.x+r.width/2,r.y+r.height/2)
+    await page.mouse.down()
+    save('down')
+    await until(release)
+    await page.mouse.up()
+    save('up')
+  }
+  const item = page.getByText(pop?'Tomorrow morning':'Express',{exact:true}).first()
+  if (key) {
+    await until(650)
+    await trigger.focus()
+    await page.keyboard.press(pop?'Enter':'ArrowDown')
+    save('open')
+    await until(1510)
+    if (!await item.isVisible()) throw Error(mode+' panel did not appear')
+    await until(1610)
+    await page.keyboard.press(pop?'Tab':'ArrowDown')
+    save('move')
+    await until(2010)
+    await page.keyboard.press(pop?'Escape':'Enter')
+    save('commit')
+  } else {
+    await tap(trigger,650,735)
+    await until(1550)
+    await tap(item,1695,1770)
+    await until(2700)
+    await tap(trigger,2870,2955)
+    await until(3740)
+    if (!await item.isVisible()) throw Error(mode+' panel did not reopen')
+    await until(3905)
+    await page.mouse.click(478,415,{delay:10})
+    save('dismiss')
+  }
+  await until(key?3030:5050)
+  const chosen = (await trigger.innerText()).trim()
+  const expected = pop ? (key?'Remind me':'Tomorrow morning') : 'Express'
+  if (!chosen.includes(expected)) throw Error(mode+' expected '+expected+', got '+chosen)
+  const [code] = await done
+  if (code) throw Error('Capture failed for '+mode)
+  fs.writeFileSync(base+'.json',JSON.stringify({box,log,chosen}))
+  console.log(mode,chosen,'passed')
+  await page.close()
+}

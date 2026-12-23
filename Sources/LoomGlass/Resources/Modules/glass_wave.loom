@@ -1,0 +1,66 @@
+import lg
+
+// Prepare the page texture a few display callbacks before the turn, while
+// the pending action still owns the screen. The shader passes it through
+// unchanged until the work finishes, even on a high-refresh display.
+func glassWavePreparing(active,age,work) = active && work-age <= 0.1 && work > age
+
+// sweepPage with an ordinary button begins the turn when its task resolves.
+// The anticipation belongs to the wave, so the pending page stays still.
+// A display interval straddling completion only advances by its remainder.
+func glassWaveTick(previous,dt,started,now,work,mode) {
+    let age = now >= 0 && started >= 0 ? max(previous,now-started) : previous+dt
+    let elapsed = max(0.0,age-work)
+    return ["age":age,"ready":age+0.0000001 >= work,"elapsed":elapsed,
+        "progress":min(1.0,elapsed/lg.waveDuration(mode))]
+}
+
+// Geometry is in document coordinates. Project it to the same pixel-snapped
+// viewport for the initial sweepFrom point and the independently moving host.
+func glassWaveCenter(box,scroll,lift) =
+    [box.rootX + box.width*0.5, box.rootY + box.height*0.5 - scroll - lift]
+
+func glassWaveHost(box,scroll,lift,pose) {
+    let center = glassWaveCenter(box,scroll,lift)
+    let body = pose.body
+    return [center[0]+body[0],center[1]+body[1],body[2],body[3],pose.pressure]
+}
+
+// The wave and its particles keep the launch point and radius. Only the
+// kept glass follows the host after the page moves.
+func glassWaveSource(box,scroll,lift,radius,mode,w,h) {
+    let center = glassWaveCenter(box,scroll,lift)
+    let cx = center[0]
+    let cy = center[1]
+    return ["x":mode == 3 ? 0.0 : mode == 4 ? w : mode == 0 ? cx : w*0.5,
+            "y":mode == 1 ? 0.0 : mode == 2 ? h : mode == 0 ? cy : h*0.5,
+            "radius":radius,"buttonX":cx,"buttonY":cy]
+}
+
+let glassWaveIdle = ["radius":0.0,"energy":0.0,"hair":0.0,"gravity":0.0,"glow":0.0,
+                     "rim":0.0,"time":0.0,"moved":0.0,"clear":0.0,"dots":[]]
+
+func glassWaveFrame(active,mode,progress,w,h,source,dark) =
+    active ? lg.waveFrame(mode,progress,w,h,source.x,source.y,source.radius,dark) : glassWaveIdle
+
+// ::view-transition-group(sweep-keep) also sits above the particle canvas.
+// A dot keeps its original trajectory while it passes behind the live pill.
+func glassWaveDotAlpha(dot,source,host) {
+    let dx = max(0,abs(source.x+dot[0]-host[0])-host[2]+host[3])
+    let dy = source.y+dot[1]-host[1]
+    let distance = sqrt(dx*dx+dy*dy)-host[3]
+    return dot[3]*clamp(0.5+distance/max(0.01,dot[2]),0,1)
+}
+
+component GlassWaveParticles(wave,source,w,h,dark,host,ring,retain = false) {
+    ZStack {
+        for dot,i in slice(wave.dots,0,89) key i {
+            let alpha = ring && dot[3] > 0.002 ? glassWaveDotAlpha(dot,source,host) : dot[3]
+            if retain || alpha > 0.002 {
+                Circle().hostData("lg.particle").fill(dark ? "#ffffff" : "#0d0d0d")
+                    .frame(width: dot[2],height: dot[2]).opacity(alpha > 0.002 ? alpha : 0)
+                    .offset(x: source.x-w*0.5+dot[0],y: source.y-h*0.5+dot[1])
+            }
+        }
+    }.frame(width: w,height: h)
+}

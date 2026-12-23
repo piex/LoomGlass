@@ -1,0 +1,99 @@
+import lg
+import "glass:layer"
+import "glass:button"
+
+// The demos mount independent ToastRegions. An id belongs to its region,
+// even when a new notification changes the order of the visible stack.
+let toastTopEnd = 0
+let toastBottomEnd = 1
+let toastBottomCenter = 2
+let toastSwipeRest = ["id": -1,"axis": "","x": 0.0,"y": 0.0,"age": -1.0,"leaving": false]
+func toastSwipeHeld(s) = s.id >= 0 && s.age < 0
+func toastSwipeOffset(s,id) = s.id == id ? [s.x,s.y] : [0.0,0.0]
+func toastExitScale(remaining,reduced) = reduced ? 1.0 : 1.0+0.03*(1.0-remaining)
+func toastSwipeDistance(region,axis,dx,dy) = axis == "x" ? dx : (region == toastTopEnd ? -dy : dy)
+
+// Match the SDK's axis lock. A horizontal gesture on a centered region
+// cannot turn into a dismissal just because the pointer later veers down.
+func toastSwipeMove(s,region,id,dx,dy,stamp,pressedAt) {
+    let waiting = s.axis == "blocked" || (s.id < 0 && dx*dx+dy*dy < 64)
+    let tracking = toastSwipeHeld(s) && s.id == id
+    let axis = tracking ? s.axis : (abs(dx) > abs(dy) ? "x" : "y")
+    let blocked = axis == "x" && region == toastBottomCenter
+    let distance = toastSwipeDistance(region,axis,dx,dy)
+    let shown = distance < 0 ? lg.toastResist(distance) : distance
+    let elapsed = max(0.001,stamp-(tracking ? s.stamp : pressedAt))
+    return waiting ? s : blocked ? ["axis": "blocked","id": -1,"x": 0,"y": 0,"age": -1] :
+        ["id": id,"axis": axis,"distance": distance,"stamp": stamp,
+        "speed": (distance-(tracking ? s.distance : 0))/elapsed,"age": -1.0,
+        "x": axis == "x" ? shown : 0,"y": axis == "y" ? (region == toastTopEnd ? -shown : shown) : 0]
+}
+
+func toastSwipeEnd(s,region,dx,dy,canceled) {
+    let d = toastSwipeDistance(region,s.axis,dx,dy)
+    let leaving = !canceled && (d >= 40 || (d > 8 && s.speed >= 300))
+    return ["id": s.id,"axis": s.axis,"x": s.x,"y": s.y,"fromX": s.x,"fromY": s.y,
+        "age": 0.0,"leaving": leaving]
+}
+
+func toastSwipeStep(s,region,dt,w,h,reduced) {
+    let duration = s.leaving ? 0.3 : 0.45
+    let age = s.age+dt
+    let progress = lg.toastSwipeEase(age/duration,s.leaving)
+    let tx = s.leaving && s.axis == "x" ? 1.1*w : 0
+    let ty = s.leaving && s.axis == "y" ? (region == toastTopEnd ? -h : h) : 0
+    return reduced || age >= duration ? toastSwipeRest : ["id": s.id,"axis": s.axis,"fromX": s.fromX,"fromY": s.fromY,"age": age,"leaving": s.leaving,
+        "x": s.fromX+(tx-s.fromX)*progress,"y": s.fromY+(ty-s.fromY)*progress]
+}
+
+// The bottom edge is the transform origin. A new toast immediately changes
+// the height and depth of the pile, even while its own spring waits for
+// the page gather. Older labels wait 300 ms before fading over 200 ms.
+func toastSeat(height,bottom,zoom,ink) = ["height":height,"bottom":bottom,"zoom":zoom,"ink":ink]
+func toastSeatTarget(heights,visibleRows,i,listed) {
+    let behind = filter(visibleRows,n => n > i)
+    let depth = count(filter(visibleRows,n => n < i))
+    let bottom = count(behind)*10.0 + (listed ? sum(map(behind,n => heights[n])) : 0.0)
+    return toastSeat(listed ? heights[i] : heights[0],bottom,
+        listed ? 1.0 : 1.0-0.05*depth,listed || i == 0 ? 1.0 : 0.0)
+}
+func toastSeatMotion(start,end,age,reduced) {
+    let p = age >= 0.45 ? 1.0 : lg.waveTravelEase(clamp(age/0.45,0.0,1.0))
+    let inkT = clamp((age-(end.ink == 0 ? 0.3 : 0.0))/0.2,0.0,1.0)
+    let inkP = inkT <= 0.0 || inkT >= 1.0 ? inkT : lg.toastLabelEase(inkT)
+    return reduced || age >= 0.5 ? end : toastSeat(start.height+(end.height-start.height)*p,start.bottom+(end.bottom-start.bottom)*p,
+        start.zoom+(end.zoom-start.zoom)*p,start.ink+(end.ink-start.ink)*inkP)
+}
+func toastSeatCenter(height,inset,seat) = height-inset-seat.bottom-0.5*seat.height
+
+// The text of the previous front remains readable under the incoming
+// pane until that pane fades in. The fixed-height demos mount after the
+// 228 ms page gather. Their content fade starts at 300 ms from the tap.
+func toastPreviousInk(age,spread,reduced) =
+    reduced || age >= 0.272 ? spread : max(spread,1.0-lg.toastLabelEase(clamp((age-0.072)/0.2,0.0,1.0)))
+func toastCoverDepth(previousBottom,bottom,height,scale) =
+    clamp(height+(previousBottom-bottom)/max(scale,0.001),0.0,height)
+component GlassToastCover(w,h,depth,amount) {
+    ZStack {
+        Rect().fill("#ffffff").frame(width: w,height: h).opacity(depth > 0 ? 1.0-amount : 1.0)
+        if depth > 0 && depth < h {
+            Rect().fill("#ffffff").frame(width: w,height: h-depth).offset(y: depth*0.5)
+        }
+    }.pixelCenter("exact").frame(width: w,height: h)
+}
+
+// All Toast regions anchor scale at the lower edge. The layout pass rounds
+// fractional heights to a half point before centering in the viewport.
+component GlassToastHost(x,y,w,h,scale,alpha,blur,sw,sh) {
+    ZStack { content }.frame(width: w,height: h).blur(blur).scale(scale).opacity(alpha)
+        .offset(x: x-glassLayoutCenter(sw,w),y: y-glassLayoutCenter(sh,ceil(h*2)*0.5)+h*0.5*(1-scale))
+}
+
+func toastActionWidth(label) = lg.buttonTextWidth(label,32)+28
+component GlassToastAction(label,dark) {
+    let w = toastActionWidth(label)
+    ZStack {
+        GlassButtonContent(width: w,h: 32,label: label,ink: .text)
+    }.frame(width: w,height: 32).background(dark ? "#ffffff1a" : "#0000001a")
+    .cornerRadius(16).hoverColor(dark ? "#ffffff26" : "#00000026").cursor("pointingHand")
+}

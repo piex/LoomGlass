@@ -1,0 +1,12 @@
+import "glass:ui"
+
+ZStack {
+    GlassCard(id: "pass",width: 316,height: 160,radius: 28,
+              color: "#1460de",tint: 0.85) {
+        VStack(spacing: 10) {
+            Image("tram.fill").frame(width: 32,height: 32)
+            Text("Day pass").font(.tileTitle)
+            Text("Valid until midnight").font(.bodySm)
+        }.color("#ffffff")
+    }
+}.fillWidth().fillHeight().background(.stage)

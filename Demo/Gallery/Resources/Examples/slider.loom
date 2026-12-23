@@ -1,0 +1,7 @@
+import "glass:ui"
+state volume = 42
+
+ZStack {
+    GlassSlider(id: "volume",label: "Volume",value: $volume,
+        step: 2,width: 288)
+}.fillWidth().fillHeight().background(.stage)

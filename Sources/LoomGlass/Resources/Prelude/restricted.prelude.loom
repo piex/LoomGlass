@@ -1,0 +1,22 @@
+import glassBinding
+
+// A prelude slot carries host state across the module boundary. All state
+// belongs to this document, including the transient drag and menu position.
+component GlassContext(id) {
+    slot render(__glassPopup.id == id ? __glassPopup : nil,__glassDark,__glassReduced)
+}
+
+component GlassSlideTrack(id,confirmed,width) {
+    let progress = confirmed ? 1 : (__glassSlide.id == id ? __glassSlide.progress : 0)
+    ZStack(controlValue: confirmed) {
+        slot track(progress)
+    }.frame(width: width,height: 64)
+    .onDrag {
+        if !confirmed && x <= 64 {
+            let p = clamp(dx/(width-64),0,1)
+            __glassSlide = ended ? nil : ["id":id,"progress":p]
+            if ended && p >= 0.9 { glassBinding.change(id,true) }
+        }
+    }
+    .onPress { if !pressed { __glassSlide = nil } }
+}

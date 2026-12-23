@@ -1,0 +1,140 @@
+import gallery
+let glassCapacity = 77
+// ============================================================================
+// Liquid Glass Docs Catalog Data Module
+// Complete metadata, guidance, code samples, and API reference for all 22
+// Liquid Glass components + 4 Get Started guides + Changelog
+// ============================================================================
+
+let galleryVersion = "v0.0.1"
+
+let navStartItems = [
+    ["slug": "introduction", "title": "Introduction"],
+    ["slug": "installation", "title": "Installation"],
+    ["slug": "layout", "title": "Building a screen"],
+    ["slug": "ai", "title": "For AI agents"]
+]
+
+let navComponentItems = [
+    ["slug": "button", "title": "Button", "verb": "Press", "export": "GlassButton", "signature": "Swells under the pointer, bends the page behind it."],
+    ["slug": "action-button", "title": "Action Button", "verb": "Merge", "export": "GlassActionButton", "signature": "The arrow is a droplet: press it and it melts in for good."],
+    ["slug": "tabs", "title": "Tabs", "verb": "Travel", "export": "GlassTabs", "signature": "The selection travels as a lens that magnifies what it passes."],
+    ["slug": "badge", "title": "Badge", "verb": "Flow", "export": "GlassBadge", "signature": "Text flows through the glass; the rim bends each letter."],
+    ["slug": "slide-to-confirm", "title": "Slide to Confirm", "verb": "Drag", "export": "GlassSlideToConfirm", "signature": "Drag the glass thumb to the end to confirm."],
+    ["slug": "card", "title": "Card", "verb": "Hold", "export": "GlassCard", "signature": "Holds your content; its rim bends what slides behind."],
+    ["slug": "slider", "title": "Slider", "verb": "Slide", "export": "GlassSlider", "signature": "The thumb opens into a wide lens that bends the track and stretches as it moves."],
+    ["slug": "switch", "title": "Switch", "verb": "Flip", "export": "GlassSwitch", "signature": "The knob swells into clear glass as it crosses, then settles white."],
+    ["slug": "checkbox", "title": "Checkbox", "verb": "Tick", "export": "GlassCheckbox", "signature": "Always glass: the mark draws itself beneath a clear cap that swells when pressed."],
+    ["slug": "select", "title": "Select", "verb": "Stretch", "export": "GlassSelect", "signature": "The list and its button are one liquid: a neck stretches between them, thins and snaps."],
+    ["slug": "button-group", "title": "Button Group", "verb": "Share", "export": "GlassButtonGroup", "signature": "Several buttons, one body of glass."],
+    ["slug": "dropdown-menu", "title": "Dropdown Menu", "verb": "Open", "export": "GlassDropdownMenu", "signature": "Actions pour out of the control that opens them, a whole button group included."],
+    ["slug": "popover", "title": "Popover", "verb": "Unfold", "export": "GlassPopover", "signature": "The button unfolds into a small surface, right where it is."],
+    ["slug": "menu", "title": "Menu", "verb": "Grow", "export": "GlassMenu", "signature": "The button's glass grows into a full menu, on whichever side the menu lies."],
+    ["slug": "search", "title": "Search", "verb": "Find", "export": "GlassSearch", "signature": "One field, several layers: they bud off as droplets when you wait, and answer together when you type."],
+    ["slug": "input", "title": "Input", "verb": "Type", "export": "GlassInput", "signature": "A field whose clear button is a droplet of it: out while there is text, melted in when there is none."],
+    ["slug": "dialog", "title": "Dialog", "verb": "Rise", "export": "GlassDialog", "signature": "A pane of glass rises over the whole page, which dims and waits behind it."],
+    ["slug": "accordion", "title": "Accordion", "verb": "Expand", "export": "GlassAccordion", "signature": "A glass pill expands into a card while the others make room."],
+    ["slug": "toast", "title": "Toast", "verb": "Arrive", "export": "GlassToast", "signature": "The page leans in towards one place, and a toast comes up out of it."],
+    ["slug": "date-reel", "title": "Date Reel", "verb": "Spin", "export": "GlassDateReel", "signature": "Flick a wheel of dates: it glides on and lands on an entry."],
+    ["slug": "carousel", "title": "Carousel", "verb": "Browse", "export": "GlassCarousel", "signature": "Drag a row of slides: the next one grows into the middle."],
+    ["slug": "sweep", "title": "Sweep", "verb": "Turn", "export": "GlassSweep", "signature": "A wave of colour crosses the screen, and the next page is there behind it."]
+]
+
+let allDocSlugs = [
+    "introduction", "installation", "layout", "ai",
+    "button", "action-button", "tabs", "badge", "slide-to-confirm", "card",
+    "slider", "switch", "checkbox", "select", "button-group", "dropdown-menu",
+    "popover", "menu", "search", "input", "dialog", "accordion", "toast", "date-reel", "carousel", "sweep"
+]
+
+func hasTempoToggle(slug) =
+    slug == "select" || slug == "button-group" || slug == "dropdown-menu" || slug == "popover" || slug == "menu" || slug == "search"
+
+func pageTitleOf(slug) =
+    slug == "introduction" ? "Introduction" :
+    slug == "installation" ? "Installation" :
+    slug == "layout" ? "Building a screen" :
+    slug == "ai" ? "For AI agents" :
+    slug == "changelog" ? "Changelog" :
+    (first(navComponentItems, c => c.slug == slug)?.title ?? "Button")
+
+func pageDescriptionOf(slug) =
+    slug == "introduction" ? "Glass components rendered natively with Telegram Loom & Apple Metal. Every button, lens and popup bends the live scene behind it." :
+    slug == "installation" ? "Add LoomGlass to a macOS project and load a screen from your app bundle." :
+    slug == "layout" ? "The rules for a whole screen of glass: where it goes, one height per row, icons, gaps, and a list to check before you finish." :
+    slug == "ai" ? "Structured documentation, prelude symbols, and Loom agent verification commands for AI coding workflows." :
+    slug == "changelog" ? "Release notes for LoomGlass." :
+    slug == "button" ? "A button made of glass. Clear glass bends the page behind it; tinted glass takes your background colour." :
+    slug == "action-button" ? "An async action button whose arrow is a separate glass droplet. Press it and the droplet melts into the body and stays merged." :
+    slug == "tabs" ? "A segmented control whose selection travels as a glass lens." :
+    slug == "badge" ? "A small glass capsule with text flowing through it, refracting each letter as it crosses the rim." :
+    slug == "slide-to-confirm" ? "A slide-to-confirm track whose glass thumb is dragged to the end to run one deliberate action, mirroring colourful neighbours." :
+    slug == "card" ? "A card made of frosted glass. Your content sits on it; its face blurs and tints whatever lies behind so text stays readable, and its rim pulls it towards the centre." :
+    slug == "slider" ? "A range slider with a glass thumb: a small pill at rest that opens into a wide lens while you hold it." :
+    slug == "switch" ? "An on/off switch whose knob swells into clear refracting glass as it crosses the track, then settles white." :
+    slug == "checkbox" ? "A checkbox whose mark draws itself beneath a permanent cap of clear refracting glass that swells when pressed." :
+    slug == "select" ? "A select whose list swells out of its button as one body of glass, holds on by a neck that stretches and snaps, and closes by the same motion played backwards." :
+    slug == "button-group" ? "Related actions grouped in one shared body of glass, side by side or stacked, with separators and hover-reveal labels." :
+    slug == "dropdown-menu" ? "A menu of actions that swells or unfolds out of its trigger, or out of a whole GlassButtonGroup, as one body of glass." :
+    slug == "popover" ? "A small frosted glass surface that its trigger button unfolds directly into, right where the button stands." :
+    slug == "menu" ? "A directional glass menu whose trigger button pours into the menu outline on whichever side it opens, with submenus and destructive actions." :
+    slug == "search" ? "A frosted search capsule that looks across several layers at once, buds them off its end as chained droplets when idle, and grows down into results." :
+    slug == "input" ? "A frosted glass text field whose clear button pinches off its end as a droplet while there is text, shakes on invalid submit, and rises an error pill." :
+    slug == "dialog" ? "A pane of frosted glass that rises over the dimmed page as an interactive form dialog or Apple-HIG alert dialog." :
+    slug == "accordion" ? "A list of glass pills that each expand into a card with navigation buttons, or a contiguous block of tiles that part to open." :
+    slug == "toast" ? "Frosted glass notifications that the page leans in towards as they arrive, piling behind the newest and expanding into a list." :
+    slug == "carousel" ? "Drag or flick through a row or column of slides. The current slide fills the centre while its neighbours shrink and dim. The bar in the glass controls shows how long the slide has left." :
+    slug == "date-reel" ? "A date and time picker of wheels that turn like a drum. Flick one and it glides on and lands on an entry; drag past its end and it stretches back." :
+    "A wave bends the page, revealing the next screen behind it. It can start under a button or travel in from any edge."
+
+func pageDemoFileOf(slug) =
+    slug == "button" ? "glass-button-clear.loom" :
+    slug == "action-button" ? "glass-action-button-basic.loom" :
+    slug == "tabs" ? "glass-tabs-basic.loom" :
+    slug == "badge" ? "glass-badge-basic.loom" :
+    slug == "slide-to-confirm" ? "glass-slide-to-confirm-mirror.loom" :
+    slug == "card" ? "glass-card-basic.loom" :
+    slug == "slider" ? "range-slider.loom" :
+    slug == "switch" ? "switch.loom" :
+    slug == "checkbox" ? "checkbox.loom" :
+    slug == "select" ? "glass-select-basic.loom" :
+    slug == "button-group" ? "glass-button-group-basic.loom" :
+    slug == "dropdown-menu" ? "glass-dropdown-menu-basic.loom" :
+    slug == "popover" ? "glass-popover-basic.loom" :
+    slug == "menu" ? "glass-menu-basic.loom" :
+    slug == "search" ? "glass-search-basic.loom" :
+    slug == "input" ? "glass-input-basic.loom" :
+    slug == "dialog" ? "glass-dialog-basic.loom" :
+    slug == "accordion" ? "glass-accordion-basic.loom" :
+    slug == "toast" ? "glass-toast-basic.loom" :
+    slug == "carousel" ? "glass-carousel-vertical.loom" :
+    slug == "date-reel" ? "glass-date-reel-basic.loom" :
+    "glass-sweep-basic.loom"
+
+func pageWhenOf(slug) =
+    slug == "button" ? ["u1": "Primary and secondary actions over rich backdrops, grids or colour.", "u2": "Tinted calls to action with spring swell, press glow and gel drag-pull.", "a1": "Grouping 3+ related toolbar icons — use GlassButtonGroup instead.", "a2": "One-time async deploy/pay flows that merge an arrow — use GlassActionButton."] :
+    slug == "action-button" ? ["u1": "The single deliberate async action a screen exists for: Deploy, Publish, Pay.", "u2": " pairing with sweep so success turns the whole screen behind a colour wave.", "a1": "Repeatable toggles or secondary actions — use GlassButton.", "a2": "Multiple action buttons on the same row — keep one per screen."] :
+    slug == "tabs" ? ["u1": "Switching a view or time range in place: Day / Week / Month / Year.", "u2": "Horizontal or vertical tool palettes with 2 to 5 options.", "a1": "Navigating between separate routes — use navigation links.", "a2": "Choosing from 6+ options — use GlassSelect."] :
+    slug == "badge" ? ["u1": "A short one-word status callout (New, Beta, Live) pinned to a card corner.", "u2": "Drawing subtle motion attention when the parent card is hovered.", "a1": "Interactive filter chips or clickable buttons — GlassBadge is non-interactive.", "a2": "Long sentences that require static reading."] :
+    slug == "slide-to-confirm" ? ["u1": "High-consequence actions that benefit from deliberate drag confirmation (Stop alarm, Send payment).", "u2": "Hero call-to-action tracks mirroring adjacent colourful controls.", "a1": "Routine form submissions — use GlassButton or GlassActionButton.", "a2": "Continuous numeric adjustment — use RangeSlider."] :
+    slug == "card" ? ["u1": "Compact content widgets (Weather, Calendar, Now Playing) floating over colour or motion.", "u2": "Keeping foreground typography legible with 85% light / 62% dark radial frost.", "a1": "Full-page layout containers or sidebars — keep structural chrome plain.", "a2": "Clickable buttons — GlassCard stays still under the pointer (swell=false)."] :
+    slug == "slider" ? ["u1": "Picking a continuous value such as Brightness, Volume, Exposure or Zoom.", "u2": "Immediate live feedback as the wide refracting lens bends the track.", "a1": "Exact numeric entry — use GlassInput.", "a2": "Binary on/off settings — use Switch."] :
+    slug == "switch" ? ["u1": "Immediate binary settings (Notifications, Airplane Mode, Quick Tempo).", "u2": "Settings rows where flipping takes effect without a Save button.", "a1": "Multi-item form checklists — use Checkbox.", "a2": "Choosing between two named modes — use GlassTabs."] :
+    slug == "checkbox" ? ["u1": "Selecting one or more independent options in forms or settings.", "u2": "Rounded-square checklists or circular completion markers.", "a1": "Instant hardware/system toggles — use Switch.", "a2": "Mutually exclusive choices — use GlassTabs or GlassSelect."] :
+    slug == "select" ? ["u1": "Picking one option from a list that stays tucked away until asked for.", "u2": "Form fields where the liquid neck connects choice to trigger.", "a1": "2–4 short options that fit inline — use GlassTabs.", "a2": "Action commands — use GlassDropdownMenu or GlassMenu."] :
+    slug == "button-group" ? ["u1": "Related toolbar actions (Back, Archive, Report, Snooze) sharing glass bodies.", "u2": "Icon toolbars that reveal labels on hover or focus.", "a1": "Unrelated primary CTAs — separate them as individual GlassButtons.", "a2": "View-switching tabs — use GlassTabs."] :
+    slug == "dropdown-menu" ? ["u1": "Contextual action lists (Rename, Duplicate, Share, Delete) unfolding from a button.", "u2": "Overflow menus attached to a GlassButtonGroup.", "a1": "Picking a persistent form value — use GlassSelect.", "a2": "Rich custom content or form controls — use GlassPopover."] :
+    slug == "popover" ? ["u1": "Small self-contained surfaces (Remind me, Share settings, Quick picker) unfolding in place.", "u2": "Keeping user focus anchored where the trigger button stood.", "a1": "Modal blocking decisions — use GlassDialog.", "a2": "Plain command lists with submenus — use GlassMenu."] :
+    slug == "menu" ? ["u1": "Compact icon triggers (⋯) whose glass pours directionally into a full command menu.", "u2": "Hierarchical commands with nested submenus (Move to ▸ Favourites).", "a1": "Single-choice value selection — use GlassSelect.", "a2": "Destructive confirmation prompts — use GlassDialog alert mode."] :
+    slug == "search" ? ["u1": "Command palettes and multi-source spotlight search (Apps, Files, People, Actions).", "u2": "Filtering by budding droplet layers or inline result chips.", "a1": "Plain single-value text inputs in a form — use GlassInput.", "a2": "Static navigation bars."] :
+    slug == "input" ? ["u1": "Single-line frosted glass form fields (Email, Username, Title) with clear droplet.", "u2": "Inline validation with horizontal shake and rising GlassInputError pill.", "a1": "Multi-layer command search — use GlassSearch.", "a2": "Multi-line document editing."] :
+    slug == "dialog" ? ["u1": "Focused modal tasks (Rename Board) or critical confirmations (Delete Board).", "u2": "Dimming the page behind an Apple-HIG frosted glass sheet.", "a1": "Lightweight non-blocking hints — use GlassPopover or GlassToaster.", "a2": "Multi-page wizards."] :
+    slug == "accordion" ? ["u1": "Stepping through a curated set of expandable cards or FAQ tiles.", "u2": "Showing one detailed answer at a time while neighbours make room on springs.", "a1": "Content users must compare simultaneously — lay it out directly.", "a2": "Single disclosure toggle."] :
+    slug == "toast" ? ["u1": "Brief non-blocking confirmations (Event created, Invoice sent) with Undo action.", "u2": "Stacking multiple events cleanly into an expandable frosted notification pile.", "a1": "Errors blocking form submission — use GlassInputError right under the field.", "a2": "Decisions requiring user confirmation — use GlassDialog."] :
+    slug == "carousel" ? ["u1": "Browse photos or artwork one slide at a time.", "u2": "Rotate through highlights with a pause control.", "a1": "A long list of choices that must be compared at once.", "a2": "A form with required steps in a fixed order."] :
+    slug == "date-reel" ? ["u1": "Scheduling a nearby date and time (Send at, Reminder, Booking) by flicking wheels.", "u2": "Pairing drum wheels with quick preset GlassButtons (In an hour, Tomorrow 9:00).", "a1": "Distant historical dates (birthdays) where typing is faster.", "a2": "Viewing a full monthly schedule grid."] :
+    ["u1": "Turning the whole screen on a milestone action (Pay now, Publish, Toggle theme).", "u2": "Revealing the new page with a wave from the control that triggered the change.", "a1": "Routine tab switches or minor state updates.", "a2": "Running multiple sweeps simultaneously."]
+
+func pageCodeOf(slug) = gallery.example(slug)
+
+func pagePropsOf(slug) = gallery.properties(first(navComponentItems, c => c.slug == slug)?.export ?? "")

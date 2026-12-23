@@ -1,0 +1,252 @@
+import "glass:ui"
+
+// The rows, editable fields and history all live in this screen.
+// The Swift host handles the simulated request and reports its result.
+state orders = [
+    ["number":"LG-1048","product":"无线头戴耳机","option":"雾蓝色","price":"¥ 1,299","icon":"headphones","city":"上海市 · 徐汇区","color":"#2864bd"],
+    ["number":"LG-1047","product":"便携音箱","option":"松绿色","price":"¥ 599","icon":"hifispeaker.fill","city":"成都市 · 武侯区","color":"#177864"],
+    ["number":"LG-1046","product":"机械键盘","option":"深空灰","price":"¥ 899","icon":"keyboard.fill","city":"杭州市 · 西湖区","color":"#8551ad"],
+    ["number":"LG-1045","product":"降噪耳塞","option":"珊瑚粉","price":"¥ 769","icon":"earbuds","city":"北京市 · 海淀区","color":"#bd5353"]
+]
+state names = ["林夏","陈安","周可","吴岚"]
+state delivery = [0,1,0,0]
+state methods = ["标准快递","次日送达","同城配送"]
+state checked = [false,false,true,false]
+state notify = [true,false,true,true]
+state shipped = [false,false,true,false]
+state query = ""
+state tab = 0
+state selected = 0
+state editedRow = -1
+state failed = false
+state failOnce = false
+state pending = false
+state requestID = 0
+state prompt = false
+state notice = false
+state lastSent = -1
+state receipt = ""
+state wave = 0
+
+func matches(i) {
+    let item = orders[i]
+    let search = lower(item.number+" "+item.product+" "+names[i])
+    return (tab == 0 || (tab == 2) == shipped[i]) &&
+        (trim(query) == "" || indexOf(search,lower(trim(query))) >= 0)
+}
+// Keep the row mounted while changing a name that matched the current search.
+// A new filter or a different selection releases that exception.
+func visibleRows() = filter(range(count(orders)),i => i == editedRow || matches(i))
+func choose(i) {
+    if !pending {
+        if selected != i { editedRow = -1 }
+        selected = i
+        failed = false
+    }
+}
+func filterRows() {
+    editedRow = -1
+    let rows = visibleRows()
+    if !contains(rows,selected) { choose(rows[0] ?? -1) }
+}
+on refreshQueue() { filterRows() }
+func clearFilters() {
+    tab = 0
+    query = ""
+    filterRows()
+}
+func ready(i) = checked[i] && trim(names[i]) != "" && !pending && !shipped[i]
+func start(i) {
+    if selected == i && ready(i) {
+        notice = false
+        failed = false
+        pending = true
+        requestID += 1
+        emit("dispatch",orders[i].number,names[i],methods[delivery[i]],notify[i],failOnce,requestID)
+        failOnce = false
+    }
+}
+on complete(number,request,ok) {
+    if pending && number == orders[selected].number && request == requestID {
+        pending = false
+        failed = !ok
+        if ok {
+            shipped[selected] = true
+            lastSent = selected
+            // Undo clears the index while the previous toast is still fading.
+            receipt = number+" 已模拟发货"
+            wave += 1
+            notice = true
+            if tab == 1 { tab = 0 }
+            if editedRow >= 0 { clearFilters() }
+        }
+    }
+}
+on glassToastAction(id) {
+    if id == "sent" && lastSent >= 0 && !pending {
+        shipped[lastSent] = false
+        choose(lastSent)
+        clearFilters()
+        lastSent = -1
+    }
+}
+on glassConfirmed(id) {
+    if id == "reset" && !pending {
+        names = ["林夏","陈安","周可","吴岚"]
+        delivery = [0,1,0,0]
+        checked = [false,false,true,false]
+        notify = [true,false,true,true]
+        shipped = [false,false,true,false]
+        lastSent = -1
+        failOnce = false
+        notice = false
+        choose(0)
+        clearFilters()
+    }
+}
+
+component ProductMark(i,size) {
+    ZStack {
+        Rect().fill(orders[i].color).opacity(0.13).frame(width: size,height: size).cornerRadius(size*0.28)
+        Image(orders[i].icon).frame(width: size*0.52,height: size*0.52).color(orders[i].color)
+    }.frame(width: size,height: size)
+}
+
+component OrderRow(i) {
+    let current = i == selected
+    let item = orders[i]
+    HStack(spacing: 12) {
+        ProductMark(i: i,size: 44)
+        VStack(spacing: 4,alignment: .leading) {
+            Text(item.number).font(size: 15,weight: .semibold).color(.text)
+            Text(item.product).font(.ui).color(.muted)
+        }
+        Spacer()
+        Text(shipped[i] ? "已发货" : "待发货").font(.captionMedium)
+            .color(shipped[i] ? .kindNew : .muted)
+    }.padding(h: 12).frame(width: 288,height: 72)
+    .background(current ? "#e7f0ff|#183151" : "#00000000").cornerRadius(16)
+    .hoverColor(current ? "#e7f0ff|#183151" : .surface).cursor(pending ? "arrow" : "pointingHand")
+    .accessibility(item.number+" "+item.product,role: "button",selected: current)
+    .onTap { choose(i) }.id("row"+str(i))
+}
+
+component Queue() {
+    let rows = visibleRows()
+    VStack(spacing: 14) {
+        GlassSearch(id: "search",text: $query,width: 288,
+            placeholder: "搜索订单、商品或收件人",disabled: pending).onChange { filterRows() }
+        GlassTabs(id: "status",items: ["全部","待发货","已发货"],
+            selection: $tab,width: 288,disabled: pending).onChange { filterRows() }
+        if count(rows) > 0 {
+            VStack(spacing: 6) {
+                for i in slice(rows,0,4) key i { OrderRow(i: i) }
+            }
+        } else {
+            VStack(spacing: 16) {
+                Text("没有匹配的订单").font(.fieldLabel).color(.muted)
+                GlassButton(id: "clear",label: "清除筛选",size: "sm").onTap { clearFilters() }
+            }.frame(height: 224)
+        }
+        Spacer()
+        HStack(spacing: 10) {
+            GlassSwitch(id: "simulate",isOn: $failOnce,
+                label: "模拟下一次发货失败",disabled: pending)
+            Spacer()
+        }.frame(width: 264,height: 48)
+    }.padding(20).frame(width: 328,height: 554).background(.card).cornerRadius(28)
+}
+
+component OrderDetail(i) {
+    let item = orders[i]
+    let complete = shipped[i]
+    let locked = complete || pending
+    let nameEmpty = trim(names[i]) == ""
+    let note = failed ? "模拟发货失败，请重试" :
+        (nameEmpty ? "请填写收件人" : (!checked[i] ? "核对后即可发货" : ""))
+    VStack(spacing: 22,alignment: .leading) {
+        HStack(spacing: 14) {
+            Text("订单 "+item.number).font(.sectionTitle).color(.text)
+            Spacer()
+            GlassBadge(id: "state",label: complete ? "已发货" : "待发货",width: 70,
+                color: complete ? "#088363" : "#2268cc")
+        }.frame(width: 492,height: 38)
+        HStack(spacing: 14) {
+            ProductMark(i: i,size: 56)
+            VStack(spacing: 6,alignment: .leading) {
+                Text(item.product).font(.fieldText).color(.text)
+                Text(item.option+"   ×  1").font(.ui).color(.muted)
+            }
+            Spacer()
+            Text(item.price).font(.tileTitle).color(.text)
+        }.padding(h: 16).frame(width: 492,height: 92).background(.surface).cornerRadius(18)
+        HStack(spacing: 24) {
+            VStack(spacing: 10,alignment: .leading) {
+                Text("收件人").font(.fieldLabel).color(.surfaceNote)
+                GlassInput(id: "name",text: names[i],width: 234,placeholder: "填写姓名",
+                    symbol: "person",disabled: locked)
+                    .onChange {
+                        names[i] = newValue
+                        editedRow = matches(i) ? -1 : i
+                        checked[i] = false
+                        failed = false
+                    }
+            }
+            VStack(spacing: 10,alignment: .leading) {
+                Text("配送方式").font(.fieldLabel).color(.surfaceNote)
+                GlassSelect(id: "delivery",items: methods,selection: delivery[i],width: 234,disabled: locked)
+                    .onChange { delivery[i] = newValue; checked[i] = false; failed = false }
+            }
+        }.frame(width: 492).zIndex(2)
+        HStack(spacing: 8) {
+            Image("mappin.and.ellipse").frame(width: 16,height: 16).color(.muted)
+            Text(item.city).font(.bodySm).color(.muted)
+        }
+        Divider().frame(width: 492)
+        GlassSwitch(id: "notify",isOn: notify[i],label: "发货后通知收件人",disabled: locked)
+            .onChange { notify[i] = newValue }
+        GlassCheckbox(id: "check",checked: checked[i],label: "已核对商品和收货信息",disabled: locked)
+            .onChange { checked[i] = newValue }
+        Spacer()
+        HStack(spacing: 12) {
+            Text(note).font(.bodySm).color(failed || nameEmpty ? "#c22e39|#ff8990" : .muted).id("note")
+            Spacer()
+            GlassActionButton(id: "ship",label: failed ? "重新发货" : "确认发货",
+                pending: "正在发货",success: "已发货",disabled: !locked && !ready(i),
+                phase: pending ? "pending" : (complete ? "success" : "idle"))
+                .onTap { start(i) }
+        }.frame(width: 492,height: 54)
+    }.padding(32).frame(width: 556,height: 554).background(.card).cornerRadius(28)
+}
+
+ZStack {
+    GlassSweep(id: "pulse",trigger: wave,anchor: "ship") {
+        VStack(spacing: 22) {
+            HStack(spacing: 14) {
+                Image("shippingbox.fill").frame(width: 28,height: 28).color(.kindImproved)
+                Text("订单处理").font(size: 25,weight: .semibold).color(.text)
+                Text("本地演示 · 不会实际发货或发送通知").font(.bodySm).color(.muted)
+                Spacer()
+                GlassButton(id: "restore",label: "重置",symbol: "arrow.counterclockwise",
+                    iconPosition: "start",size: "md",disabled: pending)
+                    .onTap { prompt = true }
+            }.frame(width: 904,height: 48)
+            HStack(spacing: 20) {
+                Queue()
+                if selected >= 0 {
+                    OrderDetail(i: selected)
+                } else {
+                    VStack(spacing: 18) {
+                        Image("tray").frame(width: 38,height: 38).color(.muted)
+                        Text("选择一笔订单查看详情").font(.fieldText).color(.muted)
+                    }.frame(width: 556,height: 554).background(.card).cornerRadius(28)
+                }
+            }
+        }
+    }
+    GlassToast(id: "sent",presented: $notice,duration: 5,symbol: "checkmark.circle.fill",
+        message: receipt,action: "撤销",width: 300)
+        .offset(y: 275)
+    GlassDialog(id: "reset",presented: $prompt,title: "重置演示订单？",
+        message: "将恢复四笔订单的初始状态。",confirm: "重置",cancel: "取消",destructive: true)
+}.fillWidth().fillHeight().background(.stage)

@@ -1,0 +1,11 @@
+import "glass:ui"
+state sent = false
+
+ZStack {
+    VStack(spacing: 24) {
+        GlassSlideToConfirm(id: "send",confirmed: $sent,
+            label: "Slide to send",success: "Sent")
+        GlassButton(id: "reset",label: "Start over",size: "md",disabled: !sent)
+            .onTap { sent = false }
+    }
+}.fillWidth().fillHeight().background(.stage)

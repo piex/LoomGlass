@@ -1,0 +1,7 @@
+import "glass:ui"
+state alerts = true
+
+ZStack {
+    GlassSwitch(id: "alerts",isOn: $alerts,
+        label: "Notifications",description: "New orders only")
+}.fillWidth().fillHeight().background(.stage)

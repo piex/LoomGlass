@@ -1,0 +1,7 @@
+import "glass:ui"
+state period = 0
+
+ZStack {
+    GlassTabs(id: "period",items: ["Day","Week","Month"],
+        selection: $period,width: 312)
+}.fillWidth().fillHeight().background(.stage)

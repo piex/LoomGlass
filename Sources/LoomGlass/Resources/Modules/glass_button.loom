@@ -1,0 +1,233 @@
+import "glass:layer"
+import lg
+
+// Size tokens from glass-button.tsx. Both symbol fonts and vector icons
+// use the same layout. The optical baseline correction is local to Geist.
+func glassButtonHeight(size) = size == "sm" ? 32 : (size == "md" ? 40 : (size == "xl" ? 64 : 48))
+func glassIconSize(h) = h == 32 ? 14 : (h == 40 ? 16 : (h == 64 ? 20 : 18))
+func glassButtonGap(h) = h == 32 ? 6 : (h == 64 ? 10 : 8)
+
+// Horizontal padding is half the height on each side. Clear and outlined
+// buttons retain their 1 pt CSS border even after the glass takes over.
+func glassButtonWidth(label,h,bordered,icon) =
+    h + lg.buttonTextWidth(label,h) + (bordered ? 2 : 0) + (icon ? glassIconSize(h)+glassButtonGap(h) : 0)
+
+// GlassActionButton measures a hidden, unbroken 15 pt semibold label via
+// offsetWidth. The 24 pt leading inset stays fixed while the trailing slot
+// transitions independently from a 78 pt droplet to a 42 pt icon.
+let actionLeadingInset = 24.0
+func glassActionTrailing(slot) = 78.0 - 36.0 * slot
+func glassActionRoom(width,slot) = max(1.0,width-actionLeadingInset-glassActionTrailing(slot))
+// Keep the work clock distinct from CSS animation time. On a page turn
+// the old surface is captured, the changed page is presented, then its
+// ResizeObserver starts the text-width transition on the next layout.
+// The pending label and spacer begin on the initial commit. Only a
+// view transition waits for two display frames and the new measurement.
+func glassActionTiming(measurement,period,turn,reduced) {
+    let frame = reduced ? 0.0 : min(period,1.0/60.0)
+    let paint = turn ? 2.0*frame : 0.0
+    return ["start":measurement.start,"paint":paint,"at":paint+(turn ? frame : 0.0)]
+}
+func glassActionContentAge(measurement,age,reduced) =
+    reduced ? age : (measurement.at < 0.0 ? 0.0 : max(0.0,age-measurement.paint))
+
+func glassActionMeasuredWidth(label,measurement,age,slot,reduced) {
+    let target = round(lg.buttonTextWidth(label,48))
+    let elapsed = measurement.at < 0 ? 0.0 : max(0.0,age-measurement.at)
+    let t = reduced || elapsed >= 0.3 ? 1.0 : lg.actionWidthEase(elapsed / 0.3)
+    return actionLeadingInset + glassActionTrailing(slot) + measurement.start + t * (target-measurement.start)
+}
+
+// The two source demos share a neutral caption and change its colour on
+// hover. A native text underline follows the font, not underline-offset-4.
+func glassActionCaptionInk(dark,hovered) =
+    dark ? (hovered ? "#ffffff" : "#a1a1a1") : (hovered ? "#171717" : "#525252")
+
+component GlassActionCaption(label, dark, hovered = false, link = false) {
+    let ink = glassActionCaptionInk(dark,hovered)
+    let advance = lg.actionCaptionWidth(label)
+    let host = 2*ceil(advance*0.5)
+    ZStack {
+        Text(label).font(.toastText).lineHeight(points: 20).color(ink)
+            .offset(x: glassContentInset(host,advance,0),y: -1)
+        if link {
+            Rect().fill(ink).frame(width: advance,height: 1).offset(y: 9)
+        }
+    }.frame(width: host,height: 20)
+}
+
+// text-4xl, tabular-nums, tracking-tight. Keep the original glyph shapes
+// as the number changes to a word. The line occupies a 40 pt flex item.
+component GlassActionAmount(label, dark) {
+    let run = lg.trackedLabel(label,"orderPrice",-0.025*36)
+    ZStack {
+        for j in slice(range(count(label)),0,16) key j {
+            Text(substring(label,j,j+1)).font(.orderPrice)
+                .color(glassActionCaptionInk(dark,true))
+                .offset(x: run[j+1],y: -4.5)
+        }
+    }.frame(width: 2*ceil(run[0]*0.5),height: 40)
+}
+
+// GlassSwap uses plain children until their first change, then inline spans.
+func glassSwapButtonWidth(label,changed) =
+    changed ? 48 + lg.swapTextWidth(label) : glassButtonWidth(label,48,false,false)
+
+// GlassButtonGroup uses smaller horizontal padding and a square minimum.
+func glassGroupInset(h) = h == 32 ? 2 : 4
+func glassGroupItemHeight(h) = h-2*glassGroupInset(h)
+func glassLabelAdvance(label,h,passive) = passive ? lg.buttonPassiveWidth(label) : lg.buttonTextWidth(label,h)
+func glassGroupItemWidth(label,h,hasIcon,iconOnly,passive) {
+    let pad = h == 32 ? 12 : (h == 40 ? 14 : 18)
+    let text = iconOnly ? 0 : glassLabelAdvance(label,h,passive)
+    let icon = iconOnly ? glassIconSize(h) : (hasIcon ? glassIconSize(h)+glassButtonGap(h) : 0)
+    return max(glassGroupItemHeight(h),2*pad+text+icon)
+}
+
+func glassRowSpan(widths,start,end,gap) = sum(slice(widths,start,end)) + max(0,end-start-1)*gap
+func glassRowCenter(widths,start,end,i,space,gap) =
+    (space-glassRowSpan(widths,start,end,gap))*0.5+sum(slice(widths,start,i))+gap*(i-start)+widths[i]*0.5
+// A pill row has room for at most four independently styled hosts.
+func glassRowEnd(widths,start,end,space,gap) = start >= end ? end :
+    (glassRowSpan(widths,start,min(start+4,end),gap) <= space ? min(start+4,end) :
+    (glassRowSpan(widths,start,min(start+3,end),gap) <= space ? min(start+3,end) :
+    (glassRowSpan(widths,start,min(start+2,end),gap) <= space ? min(start+2,end) : start+1)))
+
+// The web flex row centers the shaped advance. Loom rounds the Text box up
+// and floors the stack origin. Recover the fractional inset before scaling.
+func glassContentInset(width,advance,span) =
+    (width-advance-span)*0.5 - floor((width-ceil(advance)-span)*0.5)
+component GlassButtonText(label, height, ink, x) {
+    // Geist line metrics at the four CSS font sizes, in points.
+    if height == 32 { Text(label).font(.toastAction).color(ink).offset(x: x, y: -0.5) }
+    else if height == 40 { Text(label).font(.tabLabel).color(ink).offset(x: x, y: 1) }
+    else if height == 64 { Text(label).font(.buttonXL).color(ink).offset(x: x) }
+    else { Text(label).font(.dialogButton).color(ink).offset(x: x, y: 1.5) }
+}
+component GlassButtonIcon(icon, symbol, ink, size, angle, x, y) {
+    if icon != nil {
+        // Keep the SVG view box centered even when the path has a fractional span.
+        SurfaceIcon(icon: icon, size: size, ink: ink)
+            .offset(x: x+glassCenterRemainder(size,icon.w*size/24),y: y+glassCenterRemainder(size,icon.h*size/24))
+    }
+    else if symbol != "" { Image(symbol).frame(width: size,height: size).rotation(angle).color(ink).offset(x: x,y: y) }
+}
+// Keep a fixed layout box. The scale already transforms the label and the
+// hit region. Feeding the animated lens dimensions back here shifts the
+// baseline as Loom snaps the changing height to the display grid.
+component GlassButtonHost(pose, originX, originY, enabled = true, exact = false) {
+    let body = pose.body
+    ZStack { content }.pixelCenter(exact ? "exact" : false).scale(x: pose.scaleX,y: pose.scaleY)
+    .frame(width: pose.width,height: pose.height).cornerRadius(min(pose.width,pose.height)*0.5)
+    .hostData("lg.face").offset(x: body[0]-originX,y: body[1]-originY)
+    .cursor(enabled ? "pointingHand" : "arrow").pressOpacity(1.0)
+}
+
+// A standalone button, a toolbar item and a dialog answer share the
+// same inline content. Only their outer layout and hit targets differ.
+component GlassButtonContent(width, h, label, ink, icon = nil, iconPosition = "end",
+                             symbol = "", angle = 0, iconOnly = false, passive = false, swap = nil, grouped = false) {
+    let size = glassIconSize(h)
+    let advance = iconOnly ? 0 : glassLabelAdvance(label,h,passive)
+    let span = iconOnly ? size : (icon != nil || symbol != "" ? size+glassButtonGap(h) : 0)
+    let inset = glassContentInset(width,advance,span)
+    // The group's explicit item frame already centers its icon. Only the
+    // standalone label stack needs a correction for its snapped line box.
+    let iconY = grouped || iconOnly || h == 40 ? 0 : 1
+    HStack(spacing: glassButtonGap(h)) {
+        if iconPosition == "start" { GlassButtonIcon(icon: icon,symbol: symbol,ink: ink,size: size,angle: angle,x: inset,y: iconY) }
+        if !iconOnly {
+            if passive { Text(label).font(.popupItem).color(ink).offset(x: inset,y: 1.5) }
+            else if h == 48 && swap != nil {
+                ZStack {
+                    GlassSwapLabel(label: label,age: swap.age,ink: ink,reduced: swap.reduced,quick: swap.quick)
+                }.frame(width: ceil(advance),height: h).offset(x: inset,y: 1.5)
+            }
+            else { GlassButtonText(label: label,height: h,ink: ink,x: inset) }
+        }
+        if iconPosition == "end" { GlassButtonIcon(icon: icon,symbol: symbol,ink: ink,size: size,angle: angle,x: inset+advance-ceil(advance),y: iconY) }
+    }
+}
+
+component GlassButtonFace(pose, stageW, stageH, label, ink, icon = nil, iconPosition = "end",
+                          symbol = "", angle = 0, iconOnly = false, swap = nil) {
+    GlassButtonHost(pose: pose,originX: glassLayoutCenter(stageW,pose.width),originY: glassLayoutCenter(stageH,pose.height)) {
+        GlassButtonContent(width: pose.width,h: pose.height,label: label,ink: ink,icon: icon,
+            iconPosition: iconPosition,symbol: symbol,angle: angle,iconOnly: iconOnly,swap: swap)
+    }
+}
+
+// GlassSwap in glass-layer.tsx. Lay out the entire word first
+// so spaces, punctuation and kerning survive the staggered reveal.
+component GlassSwapLabel(label, age, ink, reduced, quick) {
+    let duration = quick ? 0.25 : 0.4
+    let fade = reduced || count(label) > 64
+    if fade || age >= duration + 0.01*max(0,count(label)-1) {
+        Text(label).font(.dialogButton).color(ink).lineLimit(1)
+            .hostData("lg.label").frame(width: ceil(lg.buttonTextWidth(label,48))).opacity(fade ? lg.dialogFadeIn(age/0.15) : 1)
+    } else {
+        let centers = lg.buttonLetterCenters(label)
+        ZStack {
+            for j in slice(range(count(centers)),0,64) key j {
+                let glyph = substring(label,j,j+1)
+                if glyph != " " {
+                    let t = clamp((age-j*0.01)/duration,0,1)
+                    let ease = quick ? lg.quickEase(t) : lg.dialogFadeIn(t)
+                    Text(glyph).font(.dialogButton).color(lg.swapInk(ink,ease))
+                        .hostData(["part":"lg.glyph","index":j]).opacity(ease).blur((1-ease)*10).offset(x: centers[j])
+                }
+            }
+        }.pixelCenter("exact").frame(width: lg.dialogLabelWidth(label))
+    }
+}
+
+// The async variant keeps the original text and icon as separate children
+// so that the successful pulse bends them around their own centers.
+component GlassActionButtonFace(pose, label, ink, idleIcon, phase, age, hold, spinnerAge, slot, bendX, bendY, reduced, offsetY) {
+    let hostW = pose.width
+    let appear = reduced ? lg.dialogFadeIn(age / 0.15) : lg.quickEase(age / 0.25)
+    let room = glassActionRoom(hostW,slot)
+    let word = lg.buttonTextWidth(label,48)
+    let fade = 8.0/(room+32.0)
+    GlassButtonHost(pose: pose,originX: 0,originY: -offsetY,enabled: phase == 0,exact: true) {
+        // The leading padding never changes. Inline text starts at x=24, even
+        // when the old label's measured width is still the active one.
+        ZStack {
+            ZStack {
+                GlassSwapLabel(label: label,age: age,ink: ink,reduced: reduced,quick: true)
+            }.pixelCenter("exact").frame(width: word,height: 20)
+                .hostData("lg.word").offset(x: (word-room)*0.5).id("glass-action-word-"+str(pose.index))
+        }.hostData("lg.mask").pixelCenter("exact").frame(width: room+32.0,height: 52.0)
+            .mask {
+                Rect().hostData("lg.fade").gradient(colors: ["#ffffff00","#ffffff","#ffffff","#ffffff00"],
+                        start: [0.0,0.5],end: [1.0,0.5],stops: [0.0,fade,1.0-fade,1.0])
+                    .mask {
+                        Rect().gradient(colors: ["#ffffff00","#ffffff","#ffffff","#ffffff00"],
+                            start: [0.5,0.0],end: [0.5,1.0],stops: [0.0,8.0/52,44.0/52,1.0])
+                    }
+            }
+            .hostData("lg.maskHost").scale(x: bendX,y: bendY).offset(x: (actionLeadingInset-glassActionTrailing(slot))*0.5)
+        ZStack {
+            if phase == 0 || hold {
+                if idleIcon == "arrow.right" {
+                    Path("M4 12 L18 12 M11 5 L18 12 L11 19").fill("#00000000").border(ink,1.5).lineCap("round").lineJoin("round")
+                        .frame(width: 10.5,height: 10.5).offset(x: -0.75)
+                } else { Image(idleIcon).frame(width: 15, height: 15).color(ink) }
+            }
+            else if phase == 1 {
+                Path("M21 12 C21 17 17 21 12 21 C7 21 3 17 3 12 C3 7.03 7.03 3 12 3 C12.98 3 13.91 3.15 14.78 3.44")
+                    .fill("#00000000").border(ink, 1.875).lineCap("round").frame(width: 13.5, height: 13.5).rotation(reduced ? 0.0 : spinnerAge * 450.0)
+                    .hostData("lg.spinner")
+            } else {
+                let p = reduced ? 1.0 : lg.toastDrawEase((age - 0.12) / 0.42)
+                let a = min(1.0, p * 2.9)
+                let b = clamp((p - 0.345) / 0.655, 0.0, 1.0)
+                Rect().fill(ink).frame(width: 6.36 * a + 1.8, height: 1.8).cornerRadius(1).rotation(45).hostData("lg.markA")
+                    .offset(x: -5.625 + 2.25 * a, y: 0.5625 + 2.25 * a).opacity(min(1.0, p * 20))
+                Rect().fill(ink).frame(width: 12.17 * b + 1.8, height: 1.8).cornerRadius(1).rotation(-56.31)
+                    .hostData("lg.markB").offset(x: -1.125 + 3.375 * b, y: 5.0625 - 5.0625 * b).opacity(b > 0 ? 1 : 0)
+            }
+        }.hostData("lg.icon").scale(x: bendX,y: bendY).opacity(appear).blur(reduced ? 0.0 : 3.0 * (1.0 - appear))
+            .offset(x: hostW * 0.5 - 24.0 - 3.0 * slot, y: reduced ? 0.0 : 4.0 * (1.0 - appear))
+    }
+}

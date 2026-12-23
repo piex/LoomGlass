@@ -1,0 +1,117 @@
+import lg
+import "glass:layer"
+import "glass:carousel"
+
+// Use DOM order for focus navigation. A vertical footer paints it bottom up.
+let renameAnswers = [["stage-dialog-cancel","Cancel","quiet"],["stage-dialog-save","Save","solid"]]
+let albumAnswers = [["album-cancel","Not Now","quiet"],["album-copy","Copy Link","solid"]]
+let draftAnswers = [["draft-cancel","Cancel","quiet"],["draft-discard","Don’t Save","destructive"],["draft-save","Save","solid"]]
+let trashAnswers = [["stage-alert-cancel","Cancel","quiet"],["stage-alert-confirm","Empty Trash","solid"]]
+
+let deployWork = 1.4
+let paymentWork = 0.6
+let previewWork = 0.3
+
+let melonScenes = [
+    ["#f6eddc","#eadcc2","#fbf7ec"], ["#b5302f","#9e2828","#cc4a45"],
+    ["#cfe5ee","#b9d5e1","#e8f3f7"], ["#26262a","#1b1b1d","#3a3a3f"],
+    ["#f4d58d","#e8c26e","#fae6b4"], ["#0f3d26","#0b301e","#1b5236"],
+    ["#f7cfcb","#efbab5","#fbe3e0"]
+]
+let melonRind = [[1.0,"#1f6b3f"],[0.94,"#7db85a"],[0.89,"#f7f3e3"],[0.84,"#e0383e"]]
+let melonSeeds = [[0.237,0.24],[0.342,0.45],[0.485,0.525],[0.628,0.45],
+    [0.733,0.24],[0.378,0.17],[0.485,0.255],[0.592,0.17]]
+
+component Watermelon(scene, w, h) {
+    let r = w*0.39
+    let top = h*0.76-r
+    let plate = w*0.72
+    ZStack {
+        Rect().fill(scene[0]).frame(width: w,height: h)
+        Rect().fill(scene[1]).frame(width: w,height: h*0.3)
+            .offset(y: h*0.85-glassLayoutCenter(h,h*0.3))
+        Circle().fill(scene[2]).frame(width: plate,height: plate)
+            .scale(x: 1.0,y: h*0.1/plate)
+            .offset(x: glassCenterRemainder(w,plate),y: h*0.76-glassLayoutCenter(h,plate))
+        for i in range(4) key i {
+            let radius = r*melonRind[i][0]
+            Path("M0 0 H200 C200 55.2285 155.2285 100 100 100 C44.7715 100 0 55.2285 0 0 Z")
+                .fill(melonRind[i][1]).frame(width: 2*radius,height: radius)
+                .offset(x: glassCenterRemainder(w,2*radius),y: top+radius*0.5-glassLayoutCenter(h,radius))
+        }
+        for i in range(8) key i {
+            let seed = melonSeeds[i]
+            Rect().fill("#1b1b1d").frame(width: r*0.06,height: r*0.09).cornerRadius(r*0.03)
+                .offset(x: w*0.11+(seed[0]+0.015)*2*r-glassLayoutCenter(w,r*0.06),
+                    y: top+(seed[1]+0.045)*r-glassLayoutCenter(h,r*0.09))
+        }
+    }.frame(width: w,height: h).cornerRadius(20).clip()
+}
+
+component CarouselExampleItem(scene,w,h,dark) {
+    let pictureH = h-44.09375
+    ZStack {
+        Watermelon(scene: scene,w: w,h: pictureH).offset(y: pictureH*0.5-glassLayoutCenter(h,pictureH))
+        Text("Watermelon").font(.controlLabel).color(dark ? "#ffffff" : "#171717")
+            .lineHeight(points: 14.296875).lineLimit(1).frame(width: w-8,height: 16,alignment: .leading)
+            .offset(y: pictureH+19.15-glassLayoutCenter(h,16))
+        Text("Not just a fruit").font(.toolHint).color(dark ? "#a1a1a1" : "#737373")
+            .lineHeight(points: 16.796875).lineLimit(1).frame(width: w-8,height: 18,alignment: .leading)
+            .offset(y: h-8.4-glassLayoutCenter(h,18))
+    }.frame(width: w,height: h)
+}
+
+// Place, dim and scale each face before bending the ends. Cull only after
+// allowing room for the furthest blue sample outside the window.
+component GlassCarouselSlides(geometry,position,dark,prefix) {
+    let g = geometry
+    let canvasW = g.vw+40
+    let canvasH = g.vh+40
+    ZStack {
+        Rect().fill("#00000000").frame(width: canvasW,height: canvasH)
+        for i in range(7) key i {
+            let delta = (i-position)*g.pitch
+            if abs(delta) < (g.along+g.length)*0.5+24 {
+                let far = min(1.0,abs(i-position))
+                ZStack {
+                    CarouselExampleItem(scene: melonScenes[i],w: g.faceW,h: g.faceH,dark: dark)
+                        .scale(1.0-0.10*far).opacity(1.0-0.50*far)
+                }.frame(width: g.faceW,height: g.faceH)
+                .offset(x: (g.vertical ? 0 : delta)+glassCenterRemainder(canvasW,g.faceW),
+                        y: (g.vertical ? delta : 0)+glassCenterRemainder(canvasH,g.faceH))
+                .id(prefix+"-face-"+str(i))
+            }
+        }
+    }.frame(width: canvasW,height: canvasH)
+    .layerEffect("lg_carousel_bend",[g.vertical ? 1 : 0,g.along,g.cross,g.length])
+    .hitThrough(true)
+}
+
+// The short share of each picture beside a lens supplies its reflection.
+// In this demo the outer 10% is wall and table. Only that strip can lie
+// within the 0.55 × disc mirror reach. Keep it on the live slide timeline.
+component CarouselReflections(g,phase,steps,sw,sh) {
+    let groupCx = (steps ? 1 : -1)*(g.w-g.disc)*0.5
+    ZStack {
+        Rect().fill("#00000000").frame(width: sw,height: sh)
+        if g.vertical {
+            for k in range(7) key k {
+                let offset = (k-phase.x)*g.pitch
+                if abs(offset) <= (sh+g.length)*0.5+64 {
+                    let far = min(1,abs(k-phase.x))
+                    let ratio = 1-0.1*far
+                    let w = g.faceW*ratio
+                    let h = (g.faceH-44.09375)*ratio
+                    let x0 = sw*0.5-groupCx
+                    let y0 = sh*0.5+offset-22.046875*ratio-40*phase.rise
+                    ZStack {
+                        Rect().fill(melonScenes[k][0]).frame(width: w,height: h)
+                        Rect().fill(melonScenes[k][1]).frame(width: w,height: h*0.3)
+                            .offset(y: 0.85*h-glassLayoutCenter(h,0.3*h))
+                    }.frame(width: w,height: h).cornerRadius(20*ratio).clip().opacity(1-0.5*far)
+                    .offset(x: x0-carouselOrigin(sw,w),y: y0-carouselOrigin(sh,h))
+                }
+            }
+        }
+    }.frame(width: sw,height: sh).clip().hitThrough(true)
+}

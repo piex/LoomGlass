@@ -1,0 +1,14 @@
+{
+  "brightness": [
+    {"row":0,"start":650,"hold":460,"at":40,"moves":[[290,2]],"expected":41},
+    {"row":0,"start":1710,"hold":1780,"at":80,"moves":[[300,0],[740,-256],[940,-256],[1330,64],[1480,64],[1740,-176]],"expected":25},
+    {"row":0,"start":4240,"hold":140,"at":96,"moves":[],"expected":96},
+    {"row":0,"start":4850,"hold":235,"at":2,"moves":[],"expected":2}
+  ],
+  "colors": [
+    {"row":0,"start":650,"hold":450,"at":30,"moves":[[140,0],[400,192]],"expected":80},
+    {"row":1,"start":1550,"hold":450,"at":45,"moves":[[140,0],[400,-96]],"expected":20},
+    {"row":2,"start":2450,"hold":450,"at":60,"moves":[[140,0],[400,96]],"expected":85},
+    {"row":3,"start":3350,"hold":450,"at":75,"moves":[[140,0],[400,-192]],"expected":25}
+  ]
+}

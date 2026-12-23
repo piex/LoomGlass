@@ -1,0 +1,99 @@
+import "glass:motion"
+import "glass:layer"
+
+// GlassMenu and GlassDropdownMenu use the foreground of the glass panel.
+// A light panel in a dark window still has dark rules and selection fills.
+// A menu inherits its trigger's own tone. GlassButtonGroup defaults
+// to a tinted white body in both app themes.
+func glassMenuDark(dark,toolbar) = dark && !toolbar
+
+// glass-popup.tsx assigns a queue slot to every child, including separators.
+// The spring moves the outer glass. Text rises in the settled list's space.
+func glassItemReveal(seconds,slot) = clamp((seconds-0.06*slot)/0.22,0.0,1.0)
+func glassItemRise(reveal) = 6.0*(1.0-reveal)
+func glassListCenter(trigger,direction,height) = trigger+direction*(24.0+12.0+height*0.5)
+
+// A grow menu scales about the edge facing the trigger. The inner list is
+// inset by 6 pt. Like GlassPopup, discard subpixel zoom and remove the cut
+// once all four edges of the transformed list are inside the glass.
+func glassMenuZoom(progress) {
+    let extra = 0.22 * pow(1.0-clamp((progress-0.45)/0.55,0.0,1.0),1.5)
+    return extra > 0.0005 ? 1.0+round(extra*10000.0)/10000.0 : 1.0
+}
+func glassMenuClip(surface,x,y,w,h,zoom) {
+    let overX = abs(x-surface[0]) + (w-6.0)*zoom - surface[2]
+    let overY = abs(y-surface[1]) + (h-6.0)*zoom - surface[3]
+    return max(overX,overY) > 0.5*zoom ? surface : [x,y,w*zoom,h*zoom,0.0]
+}
+func glassListBlur(amount,density) = amount*density < 2.0 ? 0.0 : round(amount*10.0)/10.0
+
+
+// glass-popup.tsx keeps one light from the trigger into its opening
+// surface. A choice starts a separate press at the actual row position.
+func glassPopupPress(t,x,y,w,h,morph,choice) {
+    let small = 1.0-unitEase((w/h-2.0)/0.4)
+    return glassStartLight(t,x,y,choice ? 0.45 : 1.0,small,morph ? 0.5 : 0.2,morph ? 3.5 : 3.0)
+}
+func glassPopupStep(t,held,opening,progress,dt,reduced) {
+    let lit = opening ? progress < 0.1+0.4*t.small : held || t.hold > 0
+    return glassAdvanceLight(t,held,lit,opening ? 10.0 : 5.5,dt,reduced)
+}
+// Coordinates are relative to the trigger before its spring displacement.
+// The shader uses the moving shape's centre. A negative radius enables
+// spill around the lens. Only a soft morph brings a choice back with it.
+func glassPopupGlow(t,progress,hx,hy,bodyOffset,panelOffset,h,choice,carry) {
+    let p = unitEase(progress)
+    let wide = choice ? 0.0 : p
+    let home = carry && choice ? 1.0-p : 0.0
+    let spread = clamp(t.spread,0.0,1.0)
+    let reach = choice ? h*(1.6+1.2*spread) : glassFlashRadius(h,t.small,spread)
+    let r = reach - home*max(0.0,reach-h) + wide*max(0.0,1.8*sqrt(hx*hx+hy*hy)-reach)
+    let gain = choice && !carry ? unitEase((progress-0.5)*2.0) : 1.0
+    let intensity = t.on && t.glow > 0.004 ? 3.55*t.glow*gain : 0.0
+    return [t.x*(1.0-home)*(1.0-wide),(t.y-bodyOffset)*(1.0-home)*(1.0-wide)+wide*panelOffset,-r,intensity]
+}
+func morphSpill(hx,hy,w,h) = unitEase(max(2.0*hx-w,2.0*hy-h)/48.0)
+
+// Values are the sRGB equivalents of neutral-900, red-400 and red-600.
+func glassMenuInk(dark,destructive) =
+    destructive ? (dark ? "#ff6467" : "#e7000b") : (dark ? "#ffffff" : "#171717")
+
+// Mirrors the 6 pt panel inset, 14 pt row padding and bg-current/15.
+component GlassMenuSeparator(panelWidth, dark) {
+    ZStack {
+        Rect().fill(dark ? "#ffffff26" : "#17171726")
+            .frame(width: panelWidth-40,height: 1)
+    }.frame(width: panelWidth-12,height: 9)
+}
+
+component GlassMenuRow(panelWidth, dark, selected, destructive = false) {
+    let ink = glassMenuInk(dark,destructive)
+    HStack(spacing: 10) { content }
+        .color(ink).padding(h: 14).frame(width: panelWidth-12,height: 40)
+        .background(selected ? ink+"1a" : "#00000000").cornerRadius(16)
+        .cursor("pointingHand")
+}
+
+// The near edge briefly stays attached as the far edge travels. Keep both
+// edges in the trigger's coordinates so an interrupted close retraces the neck.
+func glassStretchGeometry(w,h,p,bridge,recoil) {
+    let hold = bridge*unitEase(p/0.6)
+    let near = -6+(18-11*bridge)*unitEase(p/0.3)
+    let far = -1+(h+13)*p
+    let hy = max(0.5,abs(far-near)*0.5)
+    let hx = w*0.5*(0.6+0.4*p)*(1-0.012*recoil)
+    let frost = unitEase(far/48)
+    let joint = [min(hy,24*(1+0.8*bridge)),max(0.05,50*bridge*unitEase(far/90)),w*(0.2+0.4*bridge),frost]
+    return ["hold":hold,"hx":hx,"hy":hy,"dy":24+(near+far)*0.5,"joint":joint,"frost":frost]
+}
+
+// The menu and popover throw in opposite directions. Height, width,
+// corner easing and the restoring translation occupy separate springs.
+func morphAtRest(frame) = abs(frame[0]-1.0) < 0.001 && abs(frame[2]-1.0) < 0.001 &&
+    frame[4] > 0.999 && frame[6] > 0.9995
+func glassMorphOffset(frame,popover) =
+    (popover ? -1 : 1)*(80*frame[8]*(1-frame[0])-60*max(0,frame[0]-frame[6]))
+func glassMorphRadius(hx,hy,target,frame) {
+    let cap = min(hx,hy)
+    return min(cap,cap+(target-cap)*unitEase((frame[4]-0.3)/0.7))
+}

@@ -1,0 +1,9 @@
+import "glass:ui"
+state turn = 0
+
+ZStack {
+    GlassSweep(id: "turn",trigger: turn,anchor: "next") {
+        GlassButton(id: "next",label: "Play it back",
+            color: "#0a6cff").onTap { turn += 1 }
+    }
+}.fillWidth().fillHeight().background(.stage)

@@ -1,0 +1,6 @@
+import "glass:ui"
+state copy = false
+
+ZStack {
+    GlassCheckbox(id: "receipt",checked: $copy,label: "Email me a copy")
+}.fillWidth().fillHeight().background(.stage)

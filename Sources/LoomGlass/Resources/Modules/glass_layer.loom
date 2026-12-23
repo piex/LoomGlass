@@ -1,0 +1,102 @@
+// The palette is encoded only here, alongside lg_style_color in Metal.
+let glassStyle = ["clear": 0, "contrast": 2, "orange": 4, "purple": 5,
+    "toolbarDark": 7, "toolbarWhite": 8, "green": 9, "gold": 10,
+    "blue": 11, "red": 12, "violet": 13, "white": 14, "neutral": 15, "accent": 16]
+// A scene can have a different local surface and page outside its clip.
+// A negative fifth half-width leaves all four colour slots available.
+func glassScene(r,g,b,outsideDark) = [r/255.0,g/255.0,-3.0-b/255.0,outsideDark ? 1 : 0]
+func glassTint(coverage) = 20.0 + 4.0*clamp(coverage,0,1)
+func glassButtonInk(style,dark) =
+    style == glassStyle.white || style == glassStyle.gold ? "#171717" :
+    (style == glassStyle.clear || style >= 20 ? (dark ? "#fafafa" : "#171717") :
+    (dark && (style == glassStyle.neutral || style == glassStyle.contrast) ? "#171717" : "#ffffff"))
+
+let idleGlassLight = ["selected": 0,"glow": 0,"x": 0,"y": 0,"shine": 0,"radius": 0,"optics": -48]
+
+// GlassLayer owns geometry and rendering. The host supplies one pose per control.
+// Positions are in the backdrop's coordinate space, before any gesture.
+// GlassLayer samples the new fill after a state change and moves the
+// previous tint toward it on subsequent frames. Reversals start in place.
+func glassFillStep(value,target,dt,reduced) =
+    reduced || abs(value-target) <= 0.004 ? target : value+(target-value)*min(1.0,14.0*dt)
+
+func glassPressGrowth(width) = min(0.08, 12.0 / width)
+func glassFlashRadius(height, small, spread) =
+    height * (1.65 - 0.95 * small + spread * (3.0 - 2.3 * small))
+func glassBounds(w, h, cx, cy, pressure, hx, hy, pull) {
+    let grow = 1.0 + glassPressGrowth(w) * clamp(pressure,-0.12,1.15)
+    return [cx + pull[0], cy + pull[1], (w*0.5*grow + h*0.08*hx)*pull[2], (h*0.5*grow + h*0.08*hy)*pull[3]]
+}
+
+// Hover stretches the lens independently along each axis. Text only inherits
+// the uniform host scale and the stretch of a pull.
+func glassPose(index,w,h,cx,cy,pressure,hx,hy,pull,scale) =
+    ["index": index, "width": w, "height": h, "pressure": pressure,
+     "body": glassBounds(w,h,cx,cy,pressure,hx,hy,pull),
+     "pull": pull, "scaleX": scale*pull[2], "scaleY": scale*pull[3]]
+
+func glassRectAt(poses,i) = i < count(poses) ? poses[i].body : [0,0,0,0]
+
+// Adjacent pills share a backdrop so that they can reflect their neighbours.
+// One Metal dispatch draws up to five bodies, including independent lights
+// that are still fading after the pointer moves to another button.
+component GlassLayer(poses, styles, dark, light, extra = [0,0,0,0], lights = []) {
+    let last = count(poses) == 5 ? poses[4].body : extra
+    ZStack { content }
+        .hostData("lg.pills").layerEffect("lg_pill_row",glassRectAt(poses,0),glassRectAt(poses,1),
+            glassRectAt(poses,2),glassRectAt(poses,3),styles,
+            [light.selected,3.55*light.glow,light.x,light.y],
+            [dark ? 1 : 0,light.radius,light.optics,light.shine],count(lights) == 0 ? last : [last]+lights)
+}
+
+// A single surface supports arbitrary corner radii, tint and backdrop content.
+component GlassSurface(pose, dark, light, material = "clear", tint = 0.0,
+                       fill = "#ffffff", radius = 999, hovered = false, sampleInset = 0) {
+    let active = light.selected == 1
+    // An oversized sampling backdrop provides space for the outer shadow.
+    // The light stays in lens coordinates, independent of that extra space.
+    let b = pose.body
+    let lens = sampleInset == 0 ? b : [b[0]+sampleInset,b[1]+sampleInset,b[2],b[3]]
+    GlassSurfacePass(body: lens,material: material,tint: tint,fill: fill,radius: radius,dark: dark,
+        height: pose.height,pressure: pose.pressure,shine: active ? light.shine : 0,
+        flash: [light.x,light.y,light.radius,active && light.glow > 0.004 ? 3.55*light.glow : 0],
+        direction: hovered ? [0.35,-0.9] : [0.6,-0.7]) {
+        content
+    }
+}
+
+// A droplet is part of the same glass surface as the body. Its backdrop
+// stays at the stage size even while the label and its slot change width.
+func glassEase(t) = clamp(t,0,1)*clamp(t,0,1)*(3-2*clamp(t,0,1))
+component GlassDropletLayer(pose, cx0, cy, color, dark, lamp, merged, closing, dx, dy) {
+    let hostW = pose.width
+    let stretch = pose.pull
+    let grow = 1 + clamp(pose.pressure,-0.12,1.15)*glassPressGrowth(hostW)
+    let cx = cx0 + pose.body[0]
+    let centerY = cy + pose.body[1]
+    let apart = clamp(1.0 - merged,0.0,1.06)
+    let pull = 60.0 * apart * grow * stretch[2]
+    let bodyHx = pose.body[2] - pull * 0.5
+    let bodyCx = cx - pull * 0.5
+    let dropR = pose.body[3]
+    let dropX = cx + ((hostW * 0.5 - 24.0) * grow + 3.84 * (dx-dy+(dy-dx*0.5)*glassEase(apart/0.15))) * stretch[2]
+    let bridge = 16.32 * stretch[3] * glassEase(apart / 0.15) * (1.0 - glassEase((apart - 0.8) / 0.2))
+    let bridgeK = closing ? min(bridge,4.0 * (sqrt(dropR * dropR + pull * pull * 0.25) - dropR)) : bridge
+    ZStack { content }
+    .hostData("lg.droplet").layerEffect(
+        "lg_surface",
+        [bodyCx, centerY, bodyHx, dropR],
+        [999.0, 4.0, 1.0, 1.0],
+        color,
+        [dark ? 1.0 : 0.0, 0.0, 0.12, 0.0],
+        [dropX, centerY, apart <= 0.001 ? 0.0 : dropR, bridgeK],
+        [0.0, 0.04, 0.0, lamp.shine],
+        [cx-bodyCx+lamp.x*stretch[2],lamp.y*stretch[3],glassFlashRadius(48,lamp.small,lamp.spread),3.55*lamp.glow],
+        [0.6, -0.7, 1.0, pose.pressure]
+    )
+}
+
+// Loom floors the free space on either side of a centered ZStack child.
+// Use the center it actually lays out as the origin for the lens transform.
+func glassLayoutCenter(space, length) = floor((space-length)*0.5) + length*0.5
+func glassCenterRemainder(space,length) = (space-length)*0.5 - floor((space-length)*0.5)
