@@ -8,7 +8,22 @@ This native macOS app follows the layout and examples of the [Liquid Glass UI we
 
 The glass effects draw on Bilal Gürsen’s Liquid Glass UI design and shaders, Chetan Padia’s Glisse bezel dispersion and Jakub Antalik’s Distortion Waves.
 
-Original LoomGlass work is licensed under [MITNC-1.0](../LICENSE). The reference is [Liquid Glass UI v3.4.17](https://github.com/bilalgursen/liquid-glass/tree/329e7e77f36dfe5993fc92a1101bfb4672bc18ce/src/components/liquid-glass). See the [upstream MIT notice](../Sources/LoomGlass/Resources/Liquid-Glass-UI-LICENSE.txt), [Hugeicons license](../Sources/LoomGlass/Resources/Hugeicons-LICENSE.txt), [Geist and Geist Mono license](../Sources/LoomGlass/Resources/Fonts/Geist-LICENSE.txt), [Cal Sans license](../Sources/LoomGlass/Resources/Fonts/CalSans-LICENSE.txt) and [Loom license](../Vendor/Loom/LICENSE).
+Original LoomGlass work is licensed under [MITNC-1.0](../LICENSE). The reference is [Liquid Glass UI v3.4.28](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass). See the [upstream MIT notice](../Sources/LoomGlass/Resources/Liquid-Glass-UI-LICENSE.txt), [Hugeicons license](../Sources/LoomGlass/Resources/Hugeicons-LICENSE.txt), [Geist and Geist Mono license](../Sources/LoomGlass/Resources/Fonts/Geist-LICENSE.txt), [Cal Sans license](../Sources/LoomGlass/Resources/Fonts/CalSans-LICENSE.txt) and [Loom license](../Vendor/Loom/LICENSE).
+
+## Changes in the 3.4.28 baseline
+
+The [comparison with 3.4.17](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...3b8629b422298e55943fdde44501746527aba93b) covers the [3.4.18–3.4.28 releases](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/docs/content.ts#L3495-L3667). The LoomGlass app version and the 22 public Loom component signatures are unchanged.
+
+| Area | What LoomGlass does |
+| --- | --- |
+| [Switch](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass/controls/Switch.tsx) and [Slide to Confirm](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass/glass-slide-to-confirm.tsx) | Disabling a captured drag discards the drag and its fallback tap, even if the host re-enables the control before release. A fresh press works immediately. |
+| [Slider](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass/controls/RangeSlider.tsx) | All trust levels use a shared step calculation anchored at the minimum. Pointer, keyboard and accessibility input produce the same value, label and accessibility readout. |
+| [Date Reel](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass/glass-date-reel.tsx) and [Search](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass/glass-search.tsx) | The Gallery keeps fractional scroll input under Reduce Motion and commits after 150 ms of inactivity. The results divider fades over 200 ms independently of the height spring. Public date bindings retain their existing timing. |
+| Action Button, Search and Select | Client code owns asynchronous work. The Gallery cancels stale Files lookups and resets the deployment clock. Select caps its reveal delay at the sixth visible row, matching the six-row viewport. |
+| Focus and scaled triggers | The focus ring draws above the content. The four popup triggers keep their local lens geometry when an ancestor scales. [Anchor tests](../Tests/LoomGlassTests/GlassAnchorTests.swift) exercise both behaviors. |
+| Carousel, rendering and site navigation | Keep the native Carousel, examples, branding and local changelog. Browser touch prediction and DOM text snapshots do not apply to AppKit and Metal. The upstream shaders, dependency files and license are unchanged. |
+
+The [native keyboard and accessibility tests](../Tests/LoomGlassTests/GlassInteractionTests.swift) also cover two macOS improvements. Tab traverses a popover's interactive content, including the AppKit field editor. The public confirmation slider supports incremental previews and requires an explicit confirmation action. These are local extensions to the pinned release.
 
 ## Run the app
 
@@ -98,12 +113,21 @@ The browser driver bundles the upstream TSX files locally in production mode and
 
 The audit uses the Swift release objects, Python 3.10 or later with NumPy and Pillow, ffmpeg and ffprobe, Node, and installed Google Chrome. Expose `playwright-core`, `esbuild`, `react`, `react-dom`, `@ui-sdk/core`, `@ui-sdk/react`, `@hugeicons/react` and `@hugeicons/core-free-icons` through local packages or `NODE_PATH`. Use the compiled `styles-D-xVF1Os.css` with SHA-256 `fe43ffdd9a00cdac7ff23a37fe4c25bfb5e0bf0d53b6f14195c699f2666de4ce`.
 
-Prepare the [pinned Git checkout](../AGENTS.md#tracking-upstream-changes) once. Reference capture checks the actual `HEAD` against [UPSTREAM_COMMIT](../UPSTREAM_COMMIT) and rejects local changes under `src/`. Leave `REFERENCE_REVISION` unset. To review newer commits, [compare the pin with main](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...main) without moving the capture checkout.
+Prepare the [pinned Git checkout](../AGENTS.md#tracking-upstream-changes) once. Reference capture checks the actual `HEAD` against [UPSTREAM_COMMIT](../UPSTREAM_COMMIT) and rejects local changes under `src/`. Leave `REFERENCE_REVISION` unset. To review newer commits, [compare the pin with main](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) without moving the capture checkout.
+
+Verify the stylesheet and typefaces before recording. The `css`, `font`, `display` and `mono` fields in the generated `react-styles.json` must match the files used for the run.
+
+| Local typeface | SHA-256 |
+| --- | --- |
+| Geist.ttf | `73894e0448cae90a92b6c2f8732b7bb9acb7b94c418bff559dad4a18e1de9659` |
+| CalSans.ttf | `b31c0963ea301e306f8feaf007f1f69d444830cd087b4e5e23dc5793e6c9ee21` |
+| GeistMono.ttf | `7022da390e9b401ea35b722f8ed2376948e70add10954bc798839b4bfe17ef3f` |
 
 ```bash
 export REFERENCE_ROOT="$PWD/.build/liquid-glass"
 node scripts/check-upstream.cjs "$REFERENCE_ROOT"
 export SITE_CSS=/path/to/styles-D-xVF1Os.css
+shasum -a 256 "$SITE_CSS" Sources/LoomGlass/Resources/Fonts/*.ttf
 run="$(mktemp -d .build/motion.XXXXXXXX)"
 raw="$run/raw"
 out="$run/review"
@@ -150,6 +174,8 @@ The selection report (`Rename Selection.csv`) samples the original non-key windo
 The review template lives in [scripts/motion-review.html](../scripts/motion-review.html). Its local links assume the reports, videos, launch clip and ZIP are together in `dist`, next to the source tree. Run `node scripts/check-motion-review.cjs` after publishing the new files. The check loads every movie in Chrome, steps through interaction markers in both appearances, verifies local links and all 22 component tables, and checks for overflow at desktop and phone widths.
 
 ### Reading the results
+
+The historical measurements and per-component comparisons below used [Liquid Glass UI 3.4.17 at `329e7e77`](https://github.com/bilalgursen/liquid-glass/commit/329e7e77f36dfe5993fc92a1101bfb4672bc18ce). Their source links retain that revision. Use a fresh recording directory and the [current pin](../UPSTREAM_COMMIT) for new measurements.
 
 `Window Frames.csv` checks for blank windows in the raw native movies before any cropping or pairing. Each row includes the source SHA-256 and the number of frames decoded. The check averages each 8 × 8 block to grayscale and ignores one block at the edges. It flags a frame if the lightest and darkest blocks differ by less than 40 levels on the 0–255 scale, if fewer than ten blocks are below 176 or if fewer than ten are above 80. These thresholds apply to this set of demos. The check can miss a blank panel inside a populated window and cannot see the time before capture begins.
 
@@ -566,12 +592,12 @@ The React and Loom drivers run both the pointer and keyboard paths in light and 
 | 12 | **Dropdown Menu** | `StageDropdownMenu` | `"Options ▾"` and toolbar overflow expand in place. `Actions` stretches on a liquid neck that reverses when dismissed. |
 | 13 | **Popover** | `StagePopover` + `ReminderOverlay` | The trigger expands into a centered reminder card. After a selection, the card shrinks to fit the new label and the letters fade back in sequence. |
 | 14 | **Menu** | `StageMenu` | Independent springs for reach and size along each axis. Includes `Move to ▸`, four opening directions and a View menu with checkbox and radio items. |
-| 15 | **Search** | `StageSearch` (`mode = 7` `BUD`) | 4 chained layer droplets (`Apps, Files, People, Actions`) pinch off right rim when idle, fuse back on query, and grow downward into results |
+| 15 | **Search** | `StageSearch` (`mode = 7` `BUD`) | Four layer droplets separate when idle and merge on input. The results divider fades as soon as the panel starts closing. |
 | 16 | **Input** | `StageInput` | Frosted email capsule with whole-field shake, overlapping validation messages and a Subscribe button that lights up on press. The example sets `clearable={false}` |
 | 17 | **Dialog** | `GlassDialogContent` + `DialogFooter` | Rename a board, answer a three-action draft alert, empty the trash or open a sharing pane that dims only the album. |
 | 18 | **Accordion** | `StageAccordion` + `StageAccordionTiles` (`lg_accordion`) | The first variant has five expanding `Pillars` pills + circular `↑`/`↓`/`×` glass buttons; The second variant has 4 parting rounded FAQ tiles |
 | 19 | **Toast** | `StageToast` (`lg_toast_gather`) | Inward `leanPage` gather pinch + outward chromatic shockwave ripple + 3D stacked frosted toast pile expanding into `Show less / Clear` list |
-| 20 | **Date Reel** | `StageDateReel` | Six `20°-per-row` cylindrical drum wheels (`lg.drumY / drumOpacity / drumScale`) + 3 Liquid Glass preset pills |
+| 20 | **Date Reel** | `StageDateReel` | Six cylindrical drums and three presets. With Reduce Motion, each drum displays the nearest row while accumulating precise scroll input. |
 | 21 | **Carousel** | `StageCarousel` + `GlassCarousel.swift` + `lg_carousel_bend` | Seven slides in vertical and horizontal layouts support drag, scrolling, keyboard steps and automatic rotation. |
 | 22 | **Sweep** | `StageSweep` + `StageSweepOptions` (`lg_sweep_wave`) | Payment gathers the page toward the button and releases a green ring. The interactive example supports four edges and a center origin, six palettes, four editable color stops and reverse navigation. |
 

@@ -791,6 +791,7 @@ state searchResultVelocity = 0.0
 state searchResultHeight = 0.0
 state searchClipHeight = 0.0
 state searchResTarget = 0.0
+state searchDivider = glassTransitionRest
 state searchOpened = ""
 state searchFilesReady = false
 state searchPreviousFiles = []
@@ -2120,6 +2121,13 @@ func stepAllAnimations(dt, now) {
     }
     let targetHeight = searchResTarget > 0.5 ? searchBodyHeight(searchShown, searchShownLayers) : 0.0
     searchClipHeight = searchResultHeight
+    // The divider mounts opaque. Once visible, fade it independently of the
+    // height spring and reverse from the current opacity on a quick reopen.
+    if searchDivider[0] != searchResTarget {
+        searchDivider = glassCurveTransition(searchDivider,searchResTarget,dt,
+            reducedMotion || searchClipHeight <= 0.01,0.2,"ease-out")
+        animMoving = true
+    }
     if searchResultHeight != targetHeight || searchResultVelocity != 0.0 {
         let opening = searchResTarget > 0.5
         let omega = quickTempo ? (opening ? sqrt(545.0) : 29.0) : (opening ? sqrt(586.0 / 7.0) : sqrt(307.0 / 4.0))
@@ -2383,21 +2391,23 @@ func stepAllAnimations(dt, now) {
     }
     for i in range(6) {
         let mode = reelModes[i]
-        if mode == "wheel" {
-            reelWheelIdle[i] += reelDt
-            if reducedMotion || reelWheelIdle[i] > 0.15 { reelTargets[i] = reelLand(i, reelTargets[i]) }
-        }
+        if mode == "wheel" { reelWheelIdle[i] += reelDt }
+        let scrolling = mode == "wheel" && reelWheelIdle[i] <= 0.15
+        if mode == "wheel" && !scrolling { reelTargets[i] = reelLand(i, reelTargets[i]) }
         if mode != "rest" && mode != "drag" {
             animMoving = true
             if reducedMotion { reelWaits[i] = 0.0 }
             if reelWaits[i] > 0.0 {
                 reelWaits[i] = max(0.0, reelWaits[i] - reelDt)
             } else {
-                let next = stepReel(mode,reelPositions[i],reelVelocities[i],reelTargets[i],reelRates[i],reelDt,reducedMotion)
+                // Reduced motion shows a whole row but keeps fractional input
+                // in the wheel target until the last event has been idle.
+                let target = reducedMotion && scrolling ? reelLand(i,reelTargets[i]) : reelTargets[i]
+                let next = stepReel(mode,reelPositions[i],reelVelocities[i],target,reelRates[i],reelDt,reducedMotion)
                 reelPositions[i] = next[0]
                 reelVelocities[i] = next[1]
             }
-            if reelPositions[i] == reelTargets[i] && reelVelocities[i] == 0 && reelWaits[i] <= 0.0 && (mode != "wheel" || reducedMotion || reelWheelIdle[i] > 0.15) {
+            if !scrolling && reelPositions[i] == reelTargets[i] && reelVelocities[i] == 0 && reelWaits[i] <= 0.0 {
                 reelPositions[i] = reelIndex(i, reelTargets[i])
                 reelTargets[i] = reelPositions[i]
                 reelVelocities[i] = 0.0
@@ -2549,6 +2559,7 @@ func navigateToSlug(slug) {
     searchFlowStart = -1.0
     searchFlowAge = 0.0
     searchResTarget = searchQuery == "" && searchLayer == "all" ? 0.0 : 1.0
+    searchDivider = [searchResTarget,searchResTarget,searchResTarget,0.0]
     menuOpen = false
     menuProgTarget = 0.0
     menuProg = 0.0
@@ -5457,7 +5468,7 @@ component StageSearch(compact = false) {
                 }.padding(h: 17).frame(width: rowWidth+34,height: 48).onTap { emit("focusGlassField",fieldID) }
 
                 if searchClipHeight > 0.01 {
-                    Divider().padding(h: 16)
+                    Divider().padding(h: 16).opacity(searchDivider[0]).id(fieldID + ".divider")
                     if count(searchShownLayers) > 1 {
                         HStack(spacing: 6) {
                             for name in slice(searchShownLayers, 0, 4) key name {

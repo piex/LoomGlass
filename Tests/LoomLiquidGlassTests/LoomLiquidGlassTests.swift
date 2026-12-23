@@ -695,14 +695,14 @@ final class LoomLiquidGlassTests: XCTestCase {
             XCTFail("Light fixture failed: \(res.name): \(res.error ?? "unknown")")
         }
         XCTAssertEqual(lightReport.failed, 0)
-        XCTAssertEqual(lightReport.passed, 11)
+        XCTAssertEqual(lightReport.passed, 13)
 
         let darkReport = try tools.test(LiquidGlassHostProfile.docsTestURL(), scenario: "dark")
         for res in darkReport.tests where !res.passed {
             XCTFail("Dark fixture failed: \(res.name): \(res.error ?? "unknown")")
         }
         XCTAssertEqual(darkReport.failed, 0)
-        XCTAssertEqual(darkReport.passed, 11)
+        XCTAssertEqual(darkReport.passed, 13)
         XCTAssertEqual(lightReport.tests.map(\.name), darkReport.tests.map(\.name))
     }
 

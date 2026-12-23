@@ -1,11 +1,11 @@
 import AppKit
 @_spi(LoomTools) import LoomCore
-import LoomUI
+@_spi(LoomTools) import LoomUI
 
 /// Restricted controls draw and handle gestures in Loom. A component's
 /// caller can supply a binding, an onChange action, or both. Only the mounted
 /// root knows which, and which row's locals belong to the action.
-final class GlassBindings: LoomViewPlugin {
+final class GlassBindings: LoomAccessibilityAdjusting, GlassPopupHost {
     private(set) var invalidID: String?
     private var roots: [String: Element] = [:]
     private var dispatching = false
@@ -54,6 +54,13 @@ final class GlassBindings: LoomViewPlugin {
             }
         case "change":
             guard element.style.binding != nil || element.style.onChange != nil else { return }
+            if data.string("glass") == "slider" {
+                guard let raw = args[1].asFiniteDouble else { return }
+                let next = GlassControl.sliderResult(raw, minimum: data.number("min"),
+                    maximum: data.number("max"), step: data.number("step"))
+                if next != element.style.value { change(element, to: .double(next), in: view) }
+                return
+            }
             // While focused, AppKit owns the displayed string. Clear
             // only this control's editor and leave composition alone.
             if args[1] == "", ["input", "search"].contains(data.string("glass")),
@@ -107,10 +114,17 @@ final class GlassBindings: LoomViewPlugin {
             visit(view.runtime.root)
             view.runtime.root.forEachDescendant(visit)
             updateDismissals(toasts, in: view)
-            if let id = popup, !isOpen(id) { popup = nil }
+            if let id = popup, !isOpen(id) {
+                if let trigger = roots[id], case let .record(data) = trigger.style.hostData,
+                   data.string("glass") == "popover" {
+                    GlassKeyboard.restorePopoverFocus(in: view, trigger: trigger)
+                }
+                popup = nil
+            }
             if dialog != previousDialog { updateDialogFocus(in: view) }
             if dialog == nil, let presented, presented != popup { show(presented, open: true, in: view) }
         }
+        GlassKeyboard.clearSlide(in: view) { self.roots[$0]?.style.disabled == false }
         positionPopup(in: view)
     }
 
@@ -203,6 +217,7 @@ final class GlassBindings: LoomViewPlugin {
     }
 
     func mouseDown(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool {
+        GlassKeyboard.clearSlide(in: view)
         if let id = popup, let trigger = roots[id], !view.rect(of: trigger).contains(point),
            view.element(id: id + ".panel", within: trigger).map({ view.rect(of: $0).contains(point) }) != true {
             show(id, open: false, in: view)
@@ -210,15 +225,32 @@ final class GlassBindings: LoomViewPlugin {
         return false
     }
 
+    var popupTrigger: Element? { popup.flatMap { roots[$0] } }
+
+    func dismissPopup(in view: LoomView) {
+        if let id = popup { show(id, open: false, in: view) }
+    }
+
+    func accessibilityAdjustment(for element: Element, in view: LoomView) -> ((Bool) -> Void)? {
+        guard roots[element.style.id] === element, !view.pointerGestureActive,
+              case let .record(data) = element.style.hostData else { return nil }
+        if data.string("glass") == "slide" {
+            return { GlassKeyboard.adjustSlide(element, by: $0 ? 10 : -10, in: view) }
+        }
+        if data.string("glass") == "reel", let action = element.style.onAccessibilityAction {
+            return { view.runtime.perform(action: action, on: element, arguments: [.int($0 ? 1 : 0)]) }
+        }
+        return nil
+    }
+
     func keyDown(_ view: LoomView, event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         let key = LoomPlugins.keyName(event)
+        if key == "tab" { GlassKeyboard.clearSlide(in: view) }
         if let id = popup, let root = roots[id], case let .record(data) = root.style.hostData {
             let count = min(100, max(0, data["count"]?.asInt ?? 0))
             if key == "escape" || key == "tab" {
-                show(id, open: false, in: view)
-                view.updateNow()
-                return key == "escape"
+                return navigatePopup(view, tab: key == "tab", forward: !event.modifierFlags.contains(.shift))
             }
             if count > 0, key == "up" || key == "down" {
                 selection = (selection + (key == "up" ? count - 1 : 1)) % count
@@ -259,11 +291,15 @@ final class GlassBindings: LoomViewPlugin {
             guard case let .record(data) = element.style.hostData, roots[data.string("id")] === element,
                   let kind = GlassControl.Kind(rawValue: data.string("glass")) else { continue }
             guard !element.style.disabled else { return false }
-            if kind.isPopup && key == "down" {
+            if kind == .slide, let delta = GlassKeyboard.slideDelta(event) {
+                guard !view.pointerGestureActive else { return true }
+                GlassKeyboard.adjustSlide(element, by: delta, in: view)
+            } else if kind.isPopup && key == "down" {
                 show(data.string("id"), open: true, in: view)
             } else if let action = element.style.onAccessibilityAction {
                 let index: Int
                 if kind == .slide && (key == "space" || key == "return") {
+                    guard !view.pointerGestureActive else { return true }
                     index = 0
                 } else if [.slider, .tabs, .group, .reel, .carousel].contains(kind),
                           ["up","down","left","right"].contains(key) {

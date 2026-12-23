@@ -1,6 +1,12 @@
 import AppKit
 import LoomCore
 
+/// Custom-drawn sliders can opt into AppKit's standard increment/decrement
+/// actions. A role alone never grants an action to an arbitrary element.
+@_spi(LoomTools) public protocol LoomAccessibilityAdjusting: LoomViewPlugin {
+    func accessibilityAdjustment(for element: Element, in view: LoomView) -> ((_ increasing: Bool) -> Void)?
+}
+
 struct LoomAccessibilityInfo {
     var role: NSAccessibility.Role
     var label: String
@@ -244,7 +250,8 @@ final class LoomAccessibilityElement: NSAccessibilityElement {
         case #selector(accessibilityPerformShowMenu):
             return isActionlessGroupRowProxy || (link == nil && view.menuTarget(element) != nil)
         case #selector(accessibilityPerformIncrement), #selector(accessibilityPerformDecrement):
-            return link == nil && element.kind == .slider && (element.style.binding != nil || element.style.onChange != nil)
+            return link == nil && ((element.kind == .slider && (element.style.binding != nil || element.style.onChange != nil))
+                || view.customAdjustment(for: element) != nil)
         case #selector(accessibilityPerformPress):
             guard isCurrentLink(element) else { return false }
             if link != nil || isActionlessGroupRowProxy { return true }
@@ -547,8 +554,22 @@ extension LoomView {
         }
     }
 
+    func customAdjustment(for element: Element) -> ((Bool) -> Void)? {
+        guard !element.style.disabled, element.style.accessibilityRole == "slider" else { return nil }
+        for case let plugin as LoomAccessibilityAdjusting in plugins {
+            if let adjust = plugin.accessibilityAdjustment(for: element, in: self) { return adjust }
+        }
+        return nil
+    }
+
     func step(_ e: Element?, up: Bool) -> Bool {
-        guard let e = e, e.kind == .slider, e.style.binding != nil || e.style.onChange != nil, !e.style.disabled else { return false }
+        guard let e = e, !e.style.disabled else { return false }
+        if let adjust = customAdjustment(for: e) {
+            adjust(up)
+            updateNow()
+            return true
+        }
+        guard e.kind == .slider, e.style.binding != nil || e.style.onChange != nil else { return false }
         let step = sliderStep(e)
         setSlider(e, max(e.style.minValue, min(e.style.maxValue, e.style.value + (up ? step : -step))))
         return true

@@ -20,7 +20,7 @@ swift run --package-path Examples/Orders Orders
 
 ## Tracking upstream changes
 
-[UPSTREAM_COMMIT](UPSTREAM_COMMIT) pins Liquid Glass UI v3.4.17 at [`329e7e77f36dfe5993fc92a1101bfb4672bc18ce`](https://github.com/bilalgursen/liquid-glass/commit/329e7e77f36dfe5993fc92a1101bfb4672bc18ce). The LoomGlass app version is independent. [Compare the pin with upstream main](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...main) for a quick review.
+[UPSTREAM_COMMIT](UPSTREAM_COMMIT) pins Liquid Glass UI v3.4.28 at [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b). The LoomGlass app version is independent. [Compare the pin with upstream main](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) for a quick review.
 
 For the first comparison, use a separate, unused directory. Keep the reference checkout detached at the pin.
 

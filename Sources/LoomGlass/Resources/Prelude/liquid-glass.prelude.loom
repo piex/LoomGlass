@@ -319,6 +319,10 @@ component GlassContext(id) {
     slot render(__glassMounts[id],__glassDark,__glassReduced)
 }
 
+component GlassSlideContext(id) {
+    slot render(__glassMounts[id],__glassDark,__glassReduced,__glassSlide.id == id ? __glassSlide.progress : nil)
+}
+
 component GlassEditorContext(id) {
     slot render(__glassMounts[id],__glassDark,__glassReduced,__glassComposing == id+".glassField")
 }

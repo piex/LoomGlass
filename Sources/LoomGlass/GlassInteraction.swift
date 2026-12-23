@@ -4,7 +4,7 @@ import AppKit
 
 /// Installed only on screens compiled with GlassDocument. Commands use the
 /// originating LoomView, so even two windows with the same ids stay isolated.
-final class GlassInteraction: LoomViewPlugin {
+final class GlassInteraction: LoomAccessibilityAdjusting, GlassPopupHost {
     private(set) var controls: [String: GlassControl] = [:]
     private(set) var invalidID: String?
     private var mounts = LoomRecord()
@@ -190,6 +190,7 @@ final class GlassInteraction: LoomViewPlugin {
                 mounts = LoomRecord(shape: shape, values: shape.keys.map { mounts[$0] ?? .null })
             }
         }
+        GlassKeyboard.clearSlide(in: view) { self.controls[$0]?.enabled == true }
         if !sweeps.isEmpty {
             var repositioned = LoomPresentation(view)
             for c in sweeps where c.needsFrame || changedSet.contains(c.id) {
@@ -287,6 +288,9 @@ final class GlassInteraction: LoomViewPlugin {
                 popup = id
             } else if popup == id {
                 popup = nil
+                if c.kind == .popover, let trigger = c.element {
+                    GlassKeyboard.restorePopoverFocus(in: view, trigger: trigger)
+                }
             }
         } else if c.kind == .toast {
             dismissals.removeValue(forKey: id)?.cancel()
@@ -630,10 +634,8 @@ extension GlassInteraction {
 
     private func slider(_ c: GlassControl, fraction: Double, in view: LoomView) {
         let lo = c.sliderMin, hi = c.sliderMax
-        let step = c.sliderStep
-        var v = (hi - lo) * LiquidGlassPhysics.clamp(fraction)
-        if step > 0 && fraction < 1 { v = (v / step).rounded() * step }
-        let result = min(hi, max(lo, lo + v))
+        let raw = fraction >= 1 ? hi : lo + (hi - lo) * LiquidGlassPhysics.clamp(fraction)
+        let result = GlassControl.sliderResult(raw, minimum: lo, maximum: hi, step: c.sliderStep)
         if c.sliderValue != result { change(c, .double(result), in: view) }
     }
 
@@ -686,7 +688,8 @@ extension GlassInteraction {
 
     private func step(_ c: GlassControl, by delta: Int, in view: LoomView) {
         if c.kind == .slider {
-            let range = max(0.00001, c.sliderMax - c.sliderMin)
+            let range = c.sliderMax - c.sliderMin
+            guard range > 0 else { return }
             let inc = c.sliderStep > 0 ? c.sliderStep / range : 0.01
             slider(c, fraction: c.target + Double(delta) * inc, in: view)
         } else if c.count > 0 {
@@ -695,12 +698,33 @@ extension GlassInteraction {
         }
     }
 
+    var popupTrigger: Element? { popup.flatMap { controls[$0]?.element } }
+
+    func dismissPopup(in view: LoomView) {
+        if let c = popup.flatMap({ controls[$0] }) { show(c, false, in: view, restoreFocus: false) }
+    }
+
+    func accessibilityAdjustment(for element: Element, in view: LoomView) -> ((Bool) -> Void)? {
+        guard let c = controls[element.style.id], c.element === element, c.enabled,
+              !c.held, !c.dragging else { return nil }
+        switch c.kind {
+        case .slide:
+            return { GlassKeyboard.adjustSlide(element, by: $0 ? 10 : -10, in: view) }
+        case .slider, .reel:
+            return { self.step(c, by: $0 ? 1 : -1, in: view) }
+        default: return nil
+        }
+    }
+
     func keyDown(_ view: LoomView, event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
         let key = LoomPlugins.keyName(event)
+        if key == "tab" { GlassKeyboard.clearSlide(in: view) }
         defer { if !active.isEmpty { schedule(view) } }
         if let c = popup.flatMap({ controls[$0] }) {
-            if key == "escape" || key == "tab" { show(c, false, in: view); return key == "escape" }
+            if key == "escape" || key == "tab" {
+                return navigatePopup(view, tab: key == "tab", forward: !event.modifierFlags.contains(.shift))
+            }
             if c.count > 0 {
                 if key == "down" || key == "up" {
                     c.selection = (max(0,c.selection) + (key == "down" ? 1 : c.count - 1)) % c.count
@@ -733,8 +757,13 @@ extension GlassInteraction {
             defer { element = e.parent }
             guard case let .record(metadata) = e.style.hostData,
                   let c = controls[metadata.string("id")], c.enabled else { continue }
-            if c.kind == .slide && (key == "space" || key == "return") {
-                change(c, true, in: view)
+            if c.kind == .slide {
+                guard !c.held, !c.dragging else { return true }
+                if key == "space" || key == "return" {
+                    change(c, true, in: view)
+                } else if let delta = GlassKeyboard.slideDelta(event) {
+                    GlassKeyboard.adjustSlide(e, by: delta, in: view)
+                } else { return false }
                 view.updateNow()
                 return true
             }
@@ -751,6 +780,7 @@ extension GlassInteraction {
     }
 
     func mouseDown(_ view: LoomView, at point: CGPoint, event: NSEvent) -> Bool {
+        GlassKeyboard.clearSlide(in: view)
         if let c = popup.flatMap({ controls[$0] }), let e = c.element {
             let inside = view.rect(of: e).contains(point) ||
                 view.element(id: c.id + ".panel").map { view.rect(of: $0).contains(point) } == true

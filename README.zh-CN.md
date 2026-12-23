@@ -24,9 +24,9 @@ swift run LoomGlassDemo
 
 ## 上游基线
 
-组件实现锁定在 [Liquid Glass UI v3.4.17 的源码](https://github.com/bilalgursen/liquid-glass/tree/329e7e77f36dfe5993fc92a1101bfb4672bc18ce/src/components/liquid-glass)，对应提交 [`329e7e77f36dfe5993fc92a1101bfb4672bc18ce`](https://github.com/bilalgursen/liquid-glass/commit/329e7e77f36dfe5993fc92a1101bfb4672bc18ce)。[UPSTREAM_COMMIT](UPSTREAM_COMMIT) 保存完整提交号，动效对照脚本用它核验参考源码。LoomGlass 演示应用独立发布，当前版本为 `0.0.1`。SwiftPM 只使用随仓库提供的 Loom，无需安装上游 React 项目。
+组件实现锁定在 [Liquid Glass UI v3.4.28 的源码](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass)，对应提交 [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b)。[UPSTREAM_COMMIT](UPSTREAM_COMMIT) 保存完整提交号，动效对照脚本用它核验参考源码。LoomGlass 演示应用独立发布，当前版本为 `0.0.1`。SwiftPM 只使用随仓库提供的 Loom，无需安装上游 React 项目。
 
-[查看该提交之后的上游变化](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...main) · [如何跟踪和更新基线](AGENTS.md#tracking-upstream-changes) · [复现动效对照](Demo/README.md#reproduce-the-paired-recordings)
+[查看该提交之后的上游变化](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) · [如何跟踪和更新基线](AGENTS.md#tracking-upstream-changes) · [复现动效对照](Demo/README.md#reproduce-the-paired-recordings)
 
 ## 接入已有应用
 
@@ -170,15 +170,15 @@ func mountUserPage(_ source: String, in parent: GlassScreen, frame: NSRect) thro
 | [GlassActionButton](Demo/Gallery/Resources/Examples/action-button.loom) | 业务控制 `phase`，可选 `"idle"`、`"pending"`、`"success"`。失败时改回空闲并更新文案 |
 | [GlassTabs](Demo/Gallery/Resources/Examples/tabs.loom) | `items`、`selection`、`symbols`，支持点击和拖动切换，最多 32 项 |
 | [GlassBadge](Demo/Gallery/Resources/Examples/badge.loom) | `label`、`color`、`tint`、`moving`，可循环移动文字 |
-| [GlassSlideToConfirm](Demo/Gallery/Resources/Examples/slide-to-confirm.loom) | `confirmed`，从滑块开始滑至行程的 90% 后松手确认，也支持键盘操作 |
+| [GlassSlideToConfirm](Demo/Gallery/Resources/Examples/slide-to-confirm.loom) | 绑定 `confirmed`。拖到行程的 90% 或以上松手、按空格或回车，或执行与标签同名的辅助功能操作即可确认 |
 | [GlassCard](Demo/Gallery/Resources/Examples/card.loom) | `width`、`height`、`radius`、内容插槽。含独立子控件时保留默认 `interactive: false` |
-| [GlassSlider](Demo/Gallery/Resources/Examples/slider.loom) | `value`、`minimum`、`maximum`、`step`，步长传 0 可连续调整 |
-| [GlassSwitch](Demo/Gallery/Resources/Examples/switch.loom) | `isOn`、`label`、`description`，支持拖动和点击 |
+| [GlassSlider](Demo/Gallery/Resources/Examples/slider.loom) | 从 `minimum` 开始按十进制步长调整 `value`。步长不能整除区间时仍可到达 `maximum`。设为 `step: 0` 可连续调整 |
+| [GlassSwitch](Demo/Gallery/Resources/Examples/switch.loom) | `isOn`、`label`、`description`，支持点击和拖动。禁用时取消当前拖动 |
 | [GlassCheckbox](Demo/Gallery/Resources/Examples/checkbox.loom) | `checked`、`label`、`circle` |
 | [GlassSelect](Demo/Gallery/Resources/Examples/select.loom) | `items`、`selection`。`-1` 显示占位符，支持向上展开和键盘选择 |
 | [GlassButtonGroup](Demo/Gallery/Resources/Examples/button-group.loom) | `items`、`selection`、`symbols`。默认 `-1` 表示未选，最多 32 项 |
 | [GlassDropdownMenu](Demo/Gallery/Resources/Examples/dropdown-menu.loom) | `label`、`items`、`symbols`。`.onChange` 获取操作索引 |
-| [GlassPopover](Demo/Gallery/Resources/Examples/popover.loom) | `label`、内容插槽。传 `presented: $open` 可由页面控制显隐 |
+| [GlassPopover](Demo/Gallery/Resources/Examples/popover.loom) | 传 `presented: $open` 可由页面控制显隐。Tab 和 Shift-Tab 遍历内容插槽里的控件，Escape 让焦点回到触发按钮 |
 | [GlassMenu](Demo/Gallery/Resources/Examples/menu.loom) | `symbol`、`items`。`destructive` 指定需要高亮警示的索引 |
 | [GlassSearch](Demo/Gallery/Resources/Examples/search.loom) | `text`、`placeholder`。页面负责筛选数据 |
 | [GlassInput](Demo/Gallery/Resources/Examples/input.loom) | `text`、`symbol`、`clearable`，使用原生编辑器，支持中文输入 |
@@ -190,6 +190,8 @@ func mountUserPage(_ source: String, in parent: GlassScreen, frame: NSRect) thro
 | [GlassSweep](Demo/Gallery/Resources/Examples/sweep.loom) | 包住要波动的内容。改变 `trigger` 播放一次，`anchor` 指向按钮 ID，也可传 `direction` 选择起始边 |
 
 选择器和菜单最多读取 100 项，超过 6 行可滚动。`GlassSelect` 和 `GlassMenu` 默认在触发器下方展开，空间不足时可向上翻转。`GlassDropdownMenu` 和 `GlassPopover` 默认从触发器原位展开，边缘处会向窗口内侧平移。四者的 `placement` 都可显式设为 `"top"` 或 `"bottom"`。避免父级 `.clip()` 截断弹层。`GlassButton` 和 `GlassCard` 可通过 `slot backdrop` 提供折射背景。
+
+使用 `GlassSlideToConfirm` 时，方向键和辅助功能的递增、递减操作每次调整 10 个百分点，Page Up 和 Page Down 每次调整 25 个百分点，Home 和 End 可预览两端位置。即使预览到 100%，`confirmed` 也保持不变。禁用会取消当前预览或拖动，即使松手前重新启用，原手势也不会提交。
 
 ## 应用级动画与手势的分工
 

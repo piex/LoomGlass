@@ -10,12 +10,16 @@ func unitEase(t) {
 let glassTransitionRest = [0.0,0.0,0.0,0.15]
 func glassTransition(frame,target,dt,reduced,seconds) =
     glassTimedTransition(frame,target,dt,reduced,seconds,false)
-func glassTimedTransition(frame,target,dt,reduced,seconds,widthCurve) {
+func glassTimedTransition(frame,target,dt,reduced,seconds,widthCurve) =
+    glassCurveTransition(frame,target,dt,reduced,seconds,widthCurve ? "width" : "standard")
+func glassCurveTransition(frame,target,dt,reduced,seconds,curve) {
     let start = frame[2] == target ? frame[1] : frame[0]
     let age = (frame[2] == target ? frame[3] : 0)+dt
     let duration = seconds*abs(target-start)
-    let t = duration > 0 ? min(1.0,age/duration) : 1.0
-    let value = reduced || age >= duration ? target : start+(target-start)*(widthCurve ? lg.actionWidthEase(t) : lg.standardEase(t))
+    // Twelve 60 Hz samples can sum to just under 0.2 seconds.
+    let t = age+0.000000001 < duration ? age/duration : 1.0
+    let value = reduced || t >= 1 ? target : start+(target-start)*
+        (curve == "ease-out" ? lg.quickEase(t) : (curve == "width" ? lg.actionWidthEase(t) : lg.standardEase(t)))
     return [value,start,target,age]
 }
 

@@ -93,15 +93,11 @@ component GlassSlider(id,value,label = "",width = 260,minimum = 0,maximum = 100,
         }
         Slider(value,min: minimum,max: max(minimum,maximum),step: increment)
             .frame(width: w,height: 34).tint(color).disabled(blocked)
-            .onChange {
-                let next = sliderValue(newValue,minimum,maximum,step)
-                if !blocked && next != value { glassBinding.change(id,next) }
-            }
+            .onChange { if !blocked { glassBinding.change(id,newValue) } }
             .accessibility(label == "" ? id : label,role: "slider",value: str(value)).id(id+".track")
-    }.frame(width: w).hostData(["glass":"slider","id":id]).id(id)
+    }.frame(width: w).hostData(["glass":"slider","id":id,"min":minimum,"max":maximum,"step":step]).id(id)
     .accessibilityAction(["Decrease","Increase"]) {
-        let next = sliderValue(value+(action == 0 ? -increment : increment),minimum,maximum,step)
-        if !blocked && next != value { glassBinding.change(id,next) }
+        if !blocked { glassBinding.change(id,value+(action == 0 ? -increment : increment)) }
     }
     .onChange { emit("glassChanged",id,newValue) }.disabled(blocked).opacity(blocked ? 0.45 : 1)
 }
@@ -165,7 +161,7 @@ component GlassSlideToConfirm(id,confirmed,label = "Slide to confirm",success = 
                               width = 320,color = "#0a6cff",disabled = false) {
     let w = max(144,width)
     let blocked = disabled || confirmed
-    GlassSlideTrack(id: id,confirmed: confirmed,width: w) {
+    GlassSlideTrack(id: id,confirmed: confirmed,width: w,caption: confirmed ? success : label) {
         slot track(p) {
             Rect().fill(color).opacity(confirmed ? 1 : 0.14).frame(width: w,height: 64).cornerRadius(32)
             Text(confirmed ? success : label).font(.confirmLabel).textAlign(.center).color(confirmed ? "#ffffff" : .text)
@@ -179,7 +175,6 @@ component GlassSlideToConfirm(id,confirmed,label = "Slide to confirm",success = 
     }.hostData(["glass":"slide","id":id]).id(id).cursor("openHand")
     .onTap { }.onChange { emit("glassChanged",id,newValue) }
     .accessibilityAction(label) { if !blocked { glassBinding.change(id,true) } }
-    .accessibility(confirmed ? success : label,role: "slider",value: confirmed ? "100" : "0")
     .disabled(blocked).opacity(disabled ? 0.45 : 1)
 }
 

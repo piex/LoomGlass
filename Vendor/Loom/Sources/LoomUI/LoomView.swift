@@ -1744,6 +1744,9 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         if !interactionHidden.isEmpty { applyInteractionHidden() }
         renderer.slideCurve = nil
         if !resumes.isEmpty { renderer.clearPinOffsets() }
+        // A captured drag can outlive a disabled state between two pointer
+        // events. Drop both the drag and its fallback tap on that render.
+        if dragGesture?.element?.style.disabled == true { cancelPointerPress() }
         if !plugins.isEmpty { for p in plugins { p.didRender(self) } }
         if hasTooltips, !isLiveResizing { syncTooltips() }
         if raisedView != nil || !renderer.raised.isEmpty || !scrollRaisedViews.isEmpty { syncRaisedView(animation: animation) }
@@ -2591,6 +2594,13 @@ public final class LoomView: NSView, LoomRuntimeDelegate, NSTextFieldDelegate {
         }
         guard let (id, _) = fields.first(where: { $0.value === control }), let e = renderer.controls[id] else { return false }
         let event = ownKeyEvent(NSApp.currentEvent)
+        if !textView.hasMarkedText(), e.style.secretField.isEmpty,
+           selector == #selector(NSResponder.insertTab(_:)) || selector == #selector(NSResponder.insertBacktab(_:))
+            || selector == #selector(NSResponder.cancelOperation(_:)) {
+            for case let plugin as LoomFieldNavigating in plugins {
+                if plugin.fieldNavigation(self, from: e, command: selector) { return true }
+            }
+        }
         if routesShortcutKeys, e.style.secretField.isEmpty, let fieldId = fieldId(e),
            let name = LoomView.fieldKeyName(selector, event: event),
            handleTaking("fieldKey", [.string(name), .string(fieldId), .bool(false), LoomView.keyModifiers(event?.modifierFlags ?? [])],

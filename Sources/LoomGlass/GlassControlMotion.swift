@@ -73,7 +73,7 @@ extension GlassControl {
     }
 
     func slideToConfirm(_ batch: inout LoomPresentation, reduced: Bool, dark: Bool) {
-        let p = Physics.clamp(position.x), clear = Physics.clamp(press.x)
+        let p = data.number("preview", Physics.clamp(position.x)), clear = Physics.clamp(press.x)
         let thumb = 32 + (width - 64) * p, r = 26 + 8 * clear
         let check = presented ? (reduced ? 1 : Self.ease(elapsed / 0.24)) : 0
         batch.pose(part("fill"), width: thumb + 32, alpha: 0.14 + 0.86 * p)

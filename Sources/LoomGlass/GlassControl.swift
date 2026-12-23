@@ -328,6 +328,28 @@ final class GlassControl {
         needsFrame = true
     }
 
+    /// Pointer, keyboard and accessibility input share the same grid in both
+    /// renderers. The last tick may be shorter than the configured step.
+    static func sliderResult(_ raw: Double, minimum: Double, maximum: Double, step: Double) -> Double {
+        guard raw > minimum else { return minimum }
+        guard raw < maximum else { return maximum }
+        guard step > 0 else { return raw }
+        // Compute both the tick and its value in decimal. Binary division
+        // can put a midpoint such as 0.15 / 0.1 just below the half tick.
+        if (step.rounded() != step || minimum.rounded() != minimum),
+           let start = Decimal(string: String(minimum)), let stride = Decimal(string: String(step)), stride > 0,
+           let value = Decimal(string: String(raw)) {
+            var offset = (value - start) / stride
+            var ticks = Decimal()
+            NSDecimalRound(&ticks, &offset, 0, .plain)
+            if let snapped = Double((start + ticks * stride).description), snapped.isFinite {
+                return min(maximum, max(minimum, snapped))
+            }
+        }
+        let ticks = ((raw - minimum) / step).rounded()
+        return min(maximum, max(minimum, minimum + ticks * step))
+    }
+
     func release() {
         held = false
         dragging = false

@@ -96,7 +96,8 @@ extension GlassLibraryTests {
         page.view.updateNow()
     }
 
-    func drag(_ id: String, on page: GlassScreen, from: CGPoint, by delta: CGPoint) throws {
+    func drag(_ id: String, on page: GlassScreen, from: CGPoint, by delta: CGPoint,
+              beforeRelease: (() throws -> Void)? = nil) throws {
         let e = try XCTUnwrap(page.view.element(id: id), id)
         let view = page.view
         let window = NSWindow(contentRect: view.bounds, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -112,6 +113,7 @@ extension GlassLibraryTests {
         }
         view.mouseDown(with: try event(.leftMouseDown, 0))
         view.mouseDragged(with: try event(.leftMouseDragged, 1))
+        try beforeRelease?()
         view.mouseUp(with: try event(.leftMouseUp, 1))
         view.updateNow()
     }

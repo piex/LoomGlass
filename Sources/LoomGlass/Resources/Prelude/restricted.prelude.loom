@@ -6,11 +6,12 @@ component GlassContext(id) {
     slot render(__glassPopup.id == id ? __glassPopup : nil,__glassDark,__glassReduced)
 }
 
-component GlassSlideTrack(id,confirmed,width) {
+component GlassSlideTrack(id,confirmed,width,caption) {
     let progress = confirmed ? 1 : (__glassSlide.id == id ? __glassSlide.progress : 0)
     ZStack(controlValue: confirmed) {
         slot track(progress)
     }.frame(width: width,height: 64)
+    .accessibility(caption,role: "slider",value: str(round(100*progress)))
     .onDrag {
         if !confirmed && x <= 64 {
             let p = clamp(dx/(width-64),0,1)

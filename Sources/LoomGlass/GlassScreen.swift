@@ -56,6 +56,7 @@ public struct GlassDocument {
 
     import lg
     state __glassMounts = nil
+    state __glassSlide = nil
     state __glassDark = false
     state __glassReduced = false
     state __glassComposing = "" from lg.composingField()

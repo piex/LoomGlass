@@ -1,11 +1,18 @@
 import AppKit
 import LoomCore
 
+/// AppKit sends Tab and Escape to the field editor instead of LoomView.
+/// A plugin managing a focus scope can handle those commands in that scope.
+@_spi(LoomTools) public protocol LoomFieldNavigating: LoomViewPlugin {
+    func fieldNavigation(_ view: LoomView, from field: Element, command: Selector) -> Bool
+}
+
 extension LoomView {
-    func focusables() -> [Element] {
+    func focusables(within container: Element? = nil) -> [Element] {
         var out: [Element] = []
         func visit(_ e: Element) {
             if e.style.hidden { return }
+            if container != nil && (e.style.disabled || e.style.hitThrough || e.style.opacity <= 0) { return }
             if isInteractive(e) || e.kind == .textField || e.kind.isFieldInput {
                 out.append(e)
                 if e.kind == .button || e.style.onTap != nil { return }
@@ -16,8 +23,21 @@ extension LoomView {
                 e.children.forEach(visit)
             }
         }
-        visit(runtime.root)
+        if let container { container.children.forEach(visit) }
+        else { visit(runtime.root) }
         return out
+    }
+
+    /// A keyboard-opened panel may sit below a tappable ancestor. Walk its
+    /// content in the usual Tab order and let the caller handle either edge.
+    @_spi(LoomTools) public func moveFocus(within container: Element, from field: Element? = nil,
+                                           forward: Bool) -> Bool {
+        let items = focusables(within: container)
+        let current = items.firstIndex { $0 === (field ?? focused) } ?? (forward ? -1 : items.count)
+        let next = current + (forward ? 1 : -1)
+        guard items.indices.contains(next) else { return false }
+        focus(items[next])
+        return true
     }
 
     public func absoluteFrame(_ e: Element) -> CGRect {

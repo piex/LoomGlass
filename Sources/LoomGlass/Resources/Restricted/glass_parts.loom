@@ -9,14 +9,6 @@ component GlassCaption(label,description = "") {
     }
 }
 
-// Loom's horizontal slider supplies a continuous pointer value. Snap from
-// the lower bound and keep the far endpoint reachable for an uneven range.
-func sliderValue(raw,minimum,maximum,step) {
-    let value = step > 0 && raw < maximum ? minimum+round((raw-minimum)/step)*step : raw
-    // GlassSlider publishes a Double even when all bounds are integers.
-    return clamp(value,minimum,maximum)*1.0
-}
-
 component GlassSegmentRow(id,items,selection,width,disabled,symbols,group) {
     let choices = slice(items,0,32)
     let n = count(choices)

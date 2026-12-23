@@ -29,6 +29,23 @@ test "action button droplet merge and deploy sweep" {
     expect(state("actionPhase") == 0)
 }
 
+test "resetting a pending deployment invalidates its completion and sweep" {
+    set(activeSlug: "action-button")
+    tap("stage-action-btn")
+    handle("stepFrame", args: [1.3])
+    tap("stage-action-reset")
+    handle("stepFrame", args: [0.2])
+    expect(state("actionPhase") == 0 && state("actionSweepEnergy") == 0)
+    tap("stage-action-btn")
+    handle("stepFrame", args: [0.2])
+    expect(state("actionPhase") == 1 && state("actionSweepEnergy") == 0)
+    handle("stepFrame", args: [1.21])
+    expect(state("actionPhase") == 2)
+    tap("stage-action-reset")
+    handle("stepFrame", args: [0.2])
+    expect(state("actionPhase") == 0 && state("actionSweepProg") == 0)
+}
+
 test "tabs lens, badge, slide to confirm, card, slider, switch and checkbox" {
     set(activeSlug: "tabs")
     expect(state("tabIndex") == 1)
@@ -244,6 +261,20 @@ test "search ranks local matches and merges the delayed Files layer" {
     expect(state("searchShown")[1].title == "Nawawi forty hadith.pdf")
     expect(state("searchShown")[2].title == "New note")
     expect(state("searchShownLayers")[1] == "Files" && state("searchShownLayers")[2] == "People")
+}
+
+test "an older Files response cannot replace a new search or reopen a cleared panel" {
+    set(activeSlug: "search")
+    type("stage-search-input", "n")
+    advance(300)
+    type("stage-search-input", "ot")
+    advance(220)
+    expect(state("searchFilesReady") == false)
+    expect(state("searchQuery") == "not" && state("searchShown")[0].title == "Notes")
+    handle("searchCommand", args: ["open"])
+    expect(state("searchOpened") == "Notes" && state("searchQuery") == "")
+    advance(320)
+    expect(state("searchFilesReady") == false && state("searchResTarget") == 0)
 }
 
 test "accordion pillars, toast pile, date reel presets and sweep distortion wave" {

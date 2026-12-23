@@ -129,7 +129,7 @@ component GlassCheckbox(id,checked,label = "",circle = false,color = "#3291ff",d
 component GlassSlider(id,value,label = "",width = 260,minimum = 0,maximum = 100,step = 1,
                       color = "#3291ff",disabled = false) {
     let w = max(96,width)
-    let t = clamp((value-minimum)/max(0.00001,maximum-minimum),0,1)
+    let t = maximum > minimum ? clamp((value-minimum)/(maximum-minimum),0,1) : 0
     let blocked = disabled || maximum <= minimum
     GlassContext(id: id) {
         slot render(f,dark,reduced) {
@@ -330,9 +330,10 @@ component GlassSlideToConfirm(id,confirmed,label = "Slide to confirm",success = 
                               width = 320,color = "#0a6cff",disabled = false) {
     let w = max(144,width)
     let blocked = disabled || confirmed
-    GlassContext(id: id) {
-        slot render(f,dark,reduced) {
-            let p = clamp(uiPosition(f,reduced,confirmed ? 1 : 0),0,1)
+    GlassSlideContext(id: id) {
+        slot render(f,dark,reduced,adjustment) {
+            let preview = blocked ? nil : adjustment
+            let p = preview ?? clamp(uiPosition(f,reduced,confirmed ? 1 : 0),0,1)
             let clear = clamp(f.press ?? 0,0,1)
             let thumb = 32+(w-64)*p
             let cx = thumb+28
@@ -356,7 +357,8 @@ component GlassSlideToConfirm(id,confirmed,label = "Slide to confirm",success = 
                     }.frame(width: w+56,height: 120)
                 }.frame(width: w+56,height: 120).offset(x: -28,y: -28).hitThrough(true)
             }.frame(width: w,height: 64).id(id).pressOpacity(1).cursor(blocked ? "arrow" : "openHand")
-            .hostData(["glass":"slide","id":id,"target":confirmed ? 1 : 0,"width":w,"height":64,"disabled":blocked])
+            .hostData(["glass":"slide","id":id,"target":confirmed ? 1 : 0,"preview":preview,
+                       "width":w,"height":64,"disabled":blocked])
             .onPress { glassUI.press(id,pressed,x,y) }
             .onDrag { glassUI.drag(id,x,y,dx,dy,ended) }
             .onTap { }

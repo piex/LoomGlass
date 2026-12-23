@@ -24,9 +24,9 @@ swift run LoomGlassDemo
 
 ## Upstream reference
 
-The component baseline is [Liquid Glass UI v3.4.17](https://github.com/bilalgursen/liquid-glass/tree/329e7e77f36dfe5993fc92a1101bfb4672bc18ce/src/components/liquid-glass) at commit [`329e7e77f36dfe5993fc92a1101bfb4672bc18ce`](https://github.com/bilalgursen/liquid-glass/commit/329e7e77f36dfe5993fc92a1101bfb4672bc18ce). The motion comparison tools check the reference checkout against [UPSTREAM_COMMIT](UPSTREAM_COMMIT). The LoomGlass demo has its own version, `0.0.1`. SwiftPM uses the bundled Loom runtime. Building the library or running the demo requires no React checkout.
+The component baseline is [Liquid Glass UI v3.4.28](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass) at commit [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b). The motion comparison tools check the reference checkout against [UPSTREAM_COMMIT](UPSTREAM_COMMIT). The LoomGlass demo has its own version, `0.0.1`. SwiftPM uses the bundled Loom runtime. Building the library or running the demo requires no React checkout.
 
-[Compare the baseline with upstream main](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...main) · [Track upstream changes](AGENTS.md#tracking-upstream-changes) · [Reproduce motion comparisons](Demo/README.md#reproduce-the-paired-recordings)
+[Compare the baseline with upstream main](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) · [Track upstream changes](AGENTS.md#tracking-upstream-changes) · [Reproduce motion comparisons](Demo/README.md#reproduce-the-paired-recordings)
 
 ## Add LoomGlass to an AppKit app
 
@@ -170,15 +170,15 @@ Each link opens a standalone `.loom` screen. See [glass:ui](Sources/LoomGlass/Re
 | [GlassActionButton](Demo/Gallery/Resources/Examples/action-button.loom) | Set `phase` to `"idle"`, `"pending"` or `"success"`. On failure, return to idle and update the label. |
 | [GlassTabs](Demo/Gallery/Resources/Examples/tabs.loom) | `items`, `selection`, `symbols`. Click or drag between up to 32 tabs. |
 | [GlassBadge](Demo/Gallery/Resources/Examples/badge.loom) | `label`, `color`, `tint`, `moving`. The label can scroll continuously. |
-| [GlassSlideToConfirm](Demo/Gallery/Resources/Examples/slide-to-confirm.loom) | Bind `confirmed`. Drag the thumb at least 90% of the way and release, or use the keyboard. |
+| [GlassSlideToConfirm](Demo/Gallery/Resources/Examples/slide-to-confirm.loom) | Bind `confirmed`. Release at or beyond 90%, press Space or Return, or invoke the named accessibility action to confirm. |
 | [GlassCard](Demo/Gallery/Resources/Examples/card.loom) | `width`, `height`, `radius` and a content slot. Keep `interactive: false` when children have independent controls. |
-| [GlassSlider](Demo/Gallery/Resources/Examples/slider.loom) | `value`, `minimum`, `maximum`, `step`. Set `step` to zero for continuous adjustment. |
-| [GlassSwitch](Demo/Gallery/Resources/Examples/switch.loom) | `isOn`, `label`, `description`. Click or drag to toggle. |
+| [GlassSlider](Demo/Gallery/Resources/Examples/slider.loom) | Decimal steps start at `minimum`. The last step can end at `maximum` even on an uneven range. Use `step: 0` for continuous adjustment. |
+| [GlassSwitch](Demo/Gallery/Resources/Examples/switch.loom) | `isOn`, `label`, `description`. Click or drag to toggle. Disabling the switch cancels the current drag. |
 | [GlassCheckbox](Demo/Gallery/Resources/Examples/checkbox.loom) | `checked`, `label`, `circle`. |
 | [GlassSelect](Demo/Gallery/Resources/Examples/select.loom) | `items`, `selection`. Use `-1` for the placeholder. Supports keyboard selection and opening upwards. |
 | [GlassButtonGroup](Demo/Gallery/Resources/Examples/button-group.loom) | `items`, `selection`, `symbols`. The default `-1` means no selection. Supports up to 32 items. |
 | [GlassDropdownMenu](Demo/Gallery/Resources/Examples/dropdown-menu.loom) | `label`, `items`, `symbols`. Read the action index in `.onChange`. |
-| [GlassPopover](Demo/Gallery/Resources/Examples/popover.loom) | `label` and a content slot. Use `presented: $open` to control visibility from the screen. |
+| [GlassPopover](Demo/Gallery/Resources/Examples/popover.loom) | Use `presented: $open` for controlled visibility. Tab and Shift-Tab visit controls in the content slot. Escape returns focus to the trigger. |
 | [GlassMenu](Demo/Gallery/Resources/Examples/menu.loom) | `symbol`, `items`. Set `destructive` to the index of an action to highlight. |
 | [GlassSearch](Demo/Gallery/Resources/Examples/search.loom) | `text`, `placeholder`. The screen handles filtering. |
 | [GlassInput](Demo/Gallery/Resources/Examples/input.loom) | `text`, `symbol`, `clearable`. The native editor supports input methods such as Chinese IMEs. |
@@ -190,6 +190,8 @@ Each link opens a standalone `.loom` screen. See [glass:ui](Sources/LoomGlass/Re
 | [GlassSweep](Demo/Gallery/Resources/Examples/sweep.loom) | Wrap the content and change `trigger` to start a wave. Set `anchor` to a button ID or `direction` to a starting edge. |
 
 Selectors and menus read up to 100 items and scroll beyond six rows. `GlassSelect` and `GlassMenu` open below the trigger by default and can flip upwards. `GlassDropdownMenu` and `GlassPopover` expand from the trigger and shift inward near window edges. All four accept `placement: "top"` or `"bottom"`. A parent `.clip()` can cut off a popup. Use `slot backdrop` on `GlassButton` and `GlassCard` to supply a refraction background.
+
+On `GlassSlideToConfirm`, arrow keys and accessibility adjustments move the thumb by 10 percentage points. Page Up and Page Down move it by 25. Home and End preview the endpoints. Even at 100%, previewing leaves `confirmed` unchanged. Disabling the control cancels a pending preview or drag. Re-enabling it before release cannot revive that gesture.
 
 ## Animation and gestures
 
