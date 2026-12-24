@@ -12,7 +12,8 @@ case "$variant" in
         package="$project_dir"
         product="LoomGlassDemo"
         title="LoomGlass"
-        version="0.0.1"
+        version="0.0.2"
+        build="8"
         # LoomGlass.zip contains the SwiftPM sources.
         archive_name="$title.app.zip"
         identifier="dev.loom-liquid-glass.demo"
@@ -24,6 +25,7 @@ case "$variant" in
         product="Orders"
         title="LoomGlass Orders"
         version="1.2.1"
+        build="7"
         archive_name="$title.zip"
         identifier="dev.loom-liquid-glass.orders"
         extra_bundle="Orders_Orders"
@@ -83,7 +85,7 @@ cat > "$contents/Info.plist" <<PLIST
     <key>CFBundleShortVersionString</key>
     <string>$version</string>
     <key>CFBundleVersion</key>
-    <string>7</string>
+    <string>$build</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
 </dict>

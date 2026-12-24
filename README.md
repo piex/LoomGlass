@@ -24,7 +24,7 @@ swift run LoomGlassDemo
 
 ## Upstream reference
 
-The component baseline is [Liquid Glass UI v3.4.28](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass) at commit [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b). The motion comparison tools check the reference checkout against [UPSTREAM_COMMIT](UPSTREAM_COMMIT). The LoomGlass demo has its own version, `0.0.1`. SwiftPM uses the bundled Loom runtime. Building the library or running the demo requires no React checkout.
+The component baseline is [Liquid Glass UI v3.4.28](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass) at commit [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b). The motion comparison tools check the reference checkout against [UPSTREAM_COMMIT](UPSTREAM_COMMIT). The LoomGlass demo has its own version, `0.0.2`. SwiftPM uses the bundled Loom runtime. Building the library or running the demo requires no React checkout.
 
 [Compare the baseline with upstream main](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) · [Track upstream changes](AGENTS.md#tracking-upstream-changes) · [Reproduce motion comparisons](Demo/README.md#reproduce-the-paired-recordings)
 

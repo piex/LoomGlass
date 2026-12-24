@@ -24,7 +24,7 @@ swift run LoomGlassDemo
 
 ## 上游基线
 
-组件实现锁定在 [Liquid Glass UI v3.4.28 的源码](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass)，对应提交 [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b)。[UPSTREAM_COMMIT](UPSTREAM_COMMIT) 保存完整提交号，动效对照脚本用它核验参考源码。LoomGlass 演示应用独立发布，当前版本为 `0.0.1`。SwiftPM 只使用随仓库提供的 Loom，无需安装上游 React 项目。
+组件实现锁定在 [Liquid Glass UI v3.4.28 的源码](https://github.com/bilalgursen/liquid-glass/tree/3b8629b422298e55943fdde44501746527aba93b/src/components/liquid-glass)，对应提交 [`3b8629b422298e55943fdde44501746527aba93b`](https://github.com/bilalgursen/liquid-glass/commit/3b8629b422298e55943fdde44501746527aba93b)。[UPSTREAM_COMMIT](UPSTREAM_COMMIT) 保存完整提交号，动效对照脚本用它核验参考源码。LoomGlass 演示应用独立发布，当前版本为 `0.0.2`。SwiftPM 只使用随仓库提供的 Loom，无需安装上游 React 项目。
 
 [查看该提交之后的上游变化](https://github.com/bilalgursen/liquid-glass/compare/3b8629b422298e55943fdde44501746527aba93b...main) · [如何跟踪和更新基线](AGENTS.md#tracking-upstream-changes) · [复现动效对照](Demo/README.md#reproduce-the-paired-recordings)
 

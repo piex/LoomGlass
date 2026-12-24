@@ -6,7 +6,7 @@ let glassCapacity = 77
 // Liquid Glass components + 4 Get Started guides + Changelog
 // ============================================================================
 
-let galleryVersion = "v0.0.1"
+let galleryVersion = "v0.0.2"
 
 let navStartItems = [
     ["slug": "introduction", "title": "Introduction"],

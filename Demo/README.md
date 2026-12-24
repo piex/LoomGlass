@@ -12,7 +12,7 @@ Original LoomGlass work is licensed under [MITNC-1.0](../LICENSE). The reference
 
 ## Changes in the 3.4.28 baseline
 
-The [comparison with 3.4.17](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...3b8629b422298e55943fdde44501746527aba93b) covers the [3.4.18–3.4.28 releases](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/docs/content.ts#L3495-L3667). The LoomGlass app version and the 22 public Loom component signatures are unchanged.
+The [comparison with 3.4.17](https://github.com/bilalgursen/liquid-glass/compare/329e7e77f36dfe5993fc92a1101bfb4672bc18ce...3b8629b422298e55943fdde44501746527aba93b) covers the [3.4.18–3.4.28 releases](https://github.com/bilalgursen/liquid-glass/blob/3b8629b422298e55943fdde44501746527aba93b/src/docs/content.ts#L3495-L3667). LoomGlass v0.0.2 includes this update and keeps all 22 public Loom component signatures unchanged.
 
 | Area | What LoomGlass does |
 | --- | --- |

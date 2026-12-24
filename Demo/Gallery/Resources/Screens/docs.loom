@@ -7396,6 +7396,15 @@ swift run LoomGlassDemo --export-shots ./Screenshots"""
         } else if slug == "changelog" {
             VStack(spacing: 8, alignment: .leading) {
                 DocsSectionTitle(label: galleryVersion)
+                Text("Slide to Confirm keeps a continuous fill as you drag. The Search field stays in place as results appear and disappear.")
+                    .font(.docBody).color(.muted)
+                Text("Use the Edit menu or standard Mac shortcuts to select, cut, copy, paste, undo and redo. Tab now moves through controls inside popovers.")
+                    .font(.docBody).color(.muted)
+                Text("Sliders snap consistently across input methods. Disabling a Switch or Slide to Confirm cancels the current drag.")
+                    .font(.docBody).color(.muted)
+            }.fillWidth()
+            VStack(spacing: 8, alignment: .leading) {
+                DocsSectionTitle(label: "v0.0.1")
                 Text("First release of LoomGlass for macOS. Explore 22 interactive components, switch between light and dark themes, and copy the Loom code for each example.")
                     .font(.docBody).color(.muted)
             }.fillWidth()
