@@ -1002,8 +1002,15 @@ fragment half4 lg_control_lens(float4 pixel [[position]], constant LoomUniforms 
         float dx = (clamp(position.x, rail.x - rail.z + radius, rail.x + rail.z - radius) - uCenter.x) / (radius * 1.2375);
         float rise = rail.w * exp(-dx * dx) * (edge / radius);
         float dy = position.y - uCenter.y;
-        if (edge > 0.0 && abs(abs(dy) - edge) < rise + 2.0)
-            baseSample = layer.sample(float2(position.x, uCenter.y + dy * edge / (edge + rise)));
+        // Fade the displacement continuously on both sides of the swollen
+        // edge. A hard sample switch splits the coloured fill into two bands.
+        float outside = abs(dy) - (edge + rise);
+        if (edge > 0.0 && outside < 10.0) {
+            // The fill sits 4pt inside the 48pt rail and rises about 80% as far.
+            float t = saturate(abs(dy) / (edge + rise));
+            float weight = t * t * (1.0 - smoothstep(0.0, 10.0, outside));
+            baseSample = layer.sample(position - float2(0.0, sign(dy) * rise * weight));
+        }
     }
 
     float uRadius = u.args[1].x;

@@ -5,6 +5,58 @@ import XCTest
 import LoomGlassGallery
 
 extension LoomLiquidGlassTests {
+    func testSendFillHasNoGapsAlongTheRaisedRail() throws {
+        _ = NSApplication.shared
+        let app = try LiquidGlassRuntimeController(initialSlug: "slide-to-confirm", attachOffscreenWindow: true)
+        let view = app.view
+        let track = try XCTUnwrap(view.element(id: "send-slide-track"))
+        app.scrollMain(toOffset: view.rect(of: track).midY - 430)
+        let start = view.rect(of: track)
+        view.runtime.set("sendX", .double(120))
+        view.runtime.set("sendTail", .double(120))
+        view.runtime.set("sendSwell", .double(1))
+        view.runtime.set("sendPress", .double(1))
+        view.updateNow()
+        let png = try XCTUnwrap(app.snapshotPNG(scale: 2))
+        let image = try XCTUnwrap(NSBitmapImageRep(data: png))
+        // Between the two caps each column must leave the blue fill only once.
+        for x in Int(start.midX * 2)...Int((start.midX + 64) * 2) {
+            for direction in [-1, 1] {
+                var previous: CGFloat = 1
+                for distance in 76...108 {
+                    let y = Int(start.midY * 2) + direction * distance
+                    let color = try XCTUnwrap(image.colorAt(x: x, y: y))
+                    let blue = color.blueComponent - color.redComponent
+                    if distance == 76 { XCTAssertGreaterThan(blue, 0.5) }
+                    XCTAssertLessThanOrEqual(blue, previous + 0.05, "Gap at (\(x), \(y))")
+                    previous = blue
+                }
+            }
+        }
+    }
+
+    func testSearchHeaderStaysStill() throws {
+        _ = NSApplication.shared
+        let app = try LiquidGlassRuntimeController(initialSlug: "search", attachOffscreenWindow: true)
+        let view = app.view
+        let id = "stage-search-input"
+        func field() throws -> CGRect { view.rect(of: try XCTUnwrap(view.element(id: id))) }
+        app.scrollMain(toOffset: try field().midY - 320)
+        app.stepFrames(3)
+        XCTAssertTrue(view.focusField(id: id))
+        let editor = try XCTUnwrap(view.window?.firstResponder as? NSTextView)
+        let origin = try field().origin
+        for query in ["Not", "NotionX", ""] {
+            editor.insertText(query, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+            XCTAssertEqual(view.runtime.value(of: "searchQuery"), .string(query))
+            view.updateNow()
+            for _ in 0..<24 {
+                app.stepFrames(1)
+                XCTAssertEqual(try field().origin, origin)
+            }
+        }
+    }
+
     func testReelAccumulatesPreciseScrollingUntilIdleWithReducedMotion() throws {
         _ = NSApplication.shared
         let app = try LiquidGlassRuntimeController(initialSlug: "date-reel", attachOffscreenWindow: true)

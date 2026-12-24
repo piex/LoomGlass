@@ -4045,7 +4045,6 @@ component SendSlideStage() {
     let head = max(0.0,at-back)
     let width = max(tail,head)
     let rise = 4.128*max(0.0,sendSwell)*(1.0+0.8*speed)
-    let lift = rise*0.8
     let progress = confirmationProgress(sendX,160.0)
     let labelX = confirmationShift(progress)
     let fade = confirmationFade(progress,sendCollapse)
@@ -4064,11 +4063,12 @@ component SendSlideStage() {
             ConfirmationLabel(label: "Send",phase: confirmShine[1],dark: isDarkTheme,reduced: reducedMotion,
                 dx: labelX,dy: 0).opacity(fade)
             ZStack(alignment: .leading) {
-                Path(lg.sendFillPath(tail,head,lift)).fill("#3291ff")
-                    .frame(width: 88.0+width,height: 88.0+2.0*lift)
+                // The lens swells the whole layer, including this fill.
+                Path(lg.sendFillPath(tail,head,0.0)).fill("#3291ff")
+                    .frame(width: 88.0+width,height: 88.0)
                 ConfirmationText(label: "Send",ink: "#ffffff").opacity(fade)
                     .offset(x: 120.5+labelX-back-ceil(lg.confirmationTextWidth("Send",false))*0.5)
-            }.frame(width: 88.0+width,height: 88.0+2.0*lift).cornerRadius(44).clip()
+            }.frame(width: 88.0+width,height: 88.0).cornerRadius(44).clip()
                 .opacity(mixNum(clear,1.0,clamp((width-0.5)/6.0,0.0,1.0)))
                 .offset(x: -80.0+back+width*0.5)
             ConfirmationStatus(label: sendPhase == "pending" ? "Sending" : "Sent",
@@ -5547,7 +5547,8 @@ component StageSearch(compact = false) {
                 }
             }
         }.frame(width: openBodyHx * 2.0, height: bodyHy * 2.0)
-        .offset(y: searchCy - sh * 0.5)
+        // Compensate for the rounded layout origin as results spring open.
+        .offset(y: searchCy - glassLayoutCenter(sh,bodyHy * 2.0))
         .onHover { searchHovered = hovering; updateSearch() }
 
     }.frame(width: sw, height: sh).clip()
